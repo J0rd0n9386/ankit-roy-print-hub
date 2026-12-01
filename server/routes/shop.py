@@ -15,6 +15,7 @@ from server.security import (
     hash_password,
     require_shop_member,
     require_shopkeeper,
+    verify_password,
 )
 from server.services.files import delete_order_files
 from server.services.notifications import dispatch_notification
@@ -41,6 +42,11 @@ class ShopSettingsUpdateRequest(BaseModel):
     a3Multiplier: float = 2.0
     upiId: str = ""
     upiDisplayName: str = ""
+
+
+class ChangePasswordRequest(BaseModel):
+    currentPassword: str
+    newPassword: str
 
 
 class CreateStaffRequest(BaseModel):
@@ -338,6 +344,30 @@ def delete_staff(
         )
         if cur.rowcount == 0:
             raise HTTPException(status_code=404, detail="Staff member not found in your shop")
+    return {"success": True}
+
+
+@router.post("/change-password")
+def change_shopkeeper_password(
+    body: ChangePasswordRequest,
+    user: dict = Depends(require_shopkeeper),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    """Change the authenticated shopkeeper password after verifying the current one."""
+    with db.connect() as conn:
+        stored = conn.execute(
+            "SELECT password_hash FROM users WHERE id = ? AND is_active = 1",
+            (user["id"],),
+        ).fetchone()
+        if not stored or not verify_password(body.currentPassword, stored["password_hash"]):
+            raise HTTPException(status_code=400, detail="Current password is incorrect")
+        if body.currentPassword == body.newPassword:
+            raise HTTPException(status_code=400, detail="New password must be different")
+        try:
+            new_hash = hash_password(body.newPassword)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (new_hash, user["id"]))
     return {"success": True}
 
 

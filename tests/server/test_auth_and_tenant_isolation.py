@@ -28,6 +28,26 @@ def test_public_register_disabled_and_invite_single_use(client: TestClient) -> N
     body = login.json()
     assert "razorpay_key_secret" not in str(body)
 
+    token = body["token"]
+    wrong = client.post(
+        "/api/shop/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"currentPassword": "wrong-password", "newPassword": "NewShopPass!5678"},
+    )
+    assert wrong.status_code == 400
+    changed = client.post(
+        "/api/shop/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"currentPassword": "ShopPass!1234", "newPassword": "NewShopPass!5678"},
+    )
+    assert changed.status_code == 200
+    assert client.post(
+        "/api/shop/login", json={"phone": "9000000001", "password": "ShopPass!1234"}
+    ).status_code == 401
+    assert client.post(
+        "/api/shop/login", json={"phone": "9000000001", "password": "NewShopPass!5678"}
+    ).status_code == 200
+
 
 def test_cross_shop_tenant_isolation_and_staff_restrictions(client: TestClient) -> None:
     adm_tok = admin_login(client)

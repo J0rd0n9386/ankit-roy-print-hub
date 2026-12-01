@@ -113,6 +113,10 @@ export default function ShopDashboardPage() {
   const [upiId, setUpiId] = useState("");
   const [upiDisplayName, setUpiDisplayName] = useState("");
   const [savingSettings, setSavingSettings] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
 
   // Reports
   const [fromDate, setFromDate] = useState(todayIsoDate);
@@ -343,6 +347,33 @@ export default function ShopDashboardPage() {
       );
     } finally {
       setSavingSettings(false);
+    }
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setDashError("");
+    setActionMsg("");
+    if (newPassword !== confirmPassword) {
+      setDashError("New password and confirmation do not match.");
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      await apiRequest("/api/shop/change-password", {
+        method: "POST",
+        token,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setActionMsg("Password changed successfully. Use the new password next time you log in.");
+    } catch (err) {
+      setDashError(err instanceof Error ? err.message : "Failed to change password.");
+    } finally {
+      setChangingPassword(false);
     }
   }
 
@@ -1079,6 +1110,36 @@ export default function ShopDashboardPage() {
                 )}
               </CardContent>
             </Card>
+
+            {userRole === "SHOPKEEPER" && (
+              <Card className="border-slate-200 lg:col-span-5">
+                <CardHeader>
+                  <CardTitle className="text-lg">Change Login Password</CardTitle>
+                  <CardDescription>
+                    Confirm the current password before setting a new password.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleChangePassword} className="space-y-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="current-password">Current Password</Label>
+                      <Input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="new-password">New Password</Label>
+                      <Input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="confirm-password">Confirm New Password</Label>
+                      <Input id="confirm-password" type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                    </div>
+                    <Button type="submit" disabled={changingPassword} className="w-full bg-indigo-600 text-white hover:bg-indigo-700">
+                      {changingPassword ? <><Loader2 className="mr-2 size-4 animate-spin" />Changing...</> : "Change Password"}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </TabsContent>
 
