@@ -21,6 +21,8 @@ _VALID_PAPER_SIZES = {
     "A4": "A4",
     "A3": "A3",
     "A5": "A5",
+    "A6": "A6",
+    "A7": "A7",
     "LETTER": "Letter",
     "LEGAL": "Legal",
 }

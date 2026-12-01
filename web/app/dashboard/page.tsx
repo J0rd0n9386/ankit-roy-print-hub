@@ -105,7 +105,10 @@ export default function ShopDashboardPage() {
   const [searchQuery, setSearchQuery] = useState("");
 
   // Settings form
-  const [options, setOptions] = useState({allowColor: true, allowDuplex: true, allowA3: true, allowLegal: true});
+  const [options, setOptions] = useState({
+    allowColor: true, allowDuplex: true, allowA3: true, allowA5: false,
+    allowA6: false, allowA7: false, allowLetter: false, allowLegal: true,
+  });
   const [rateBw, setRateBw] = useState("5");
   const [rateColor, setRateColor] = useState("10");
   const [duplexDiscount, setDuplexDiscount] = useState("0");
@@ -205,7 +208,16 @@ export default function ShopDashboardPage() {
           setDaysUntilExpiry(null);
         }
         setRateAudits(me.rateAuditLogs ?? []);
-        setOptions({allowColor: me.shop.allow_color !== 0, allowDuplex: me.shop.allow_duplex !== 0, allowA3: me.shop.allow_a3 !== 0, allowLegal: me.shop.allow_legal !== 0});
+        setOptions({
+          allowColor: me.shop.allow_color !== 0,
+          allowDuplex: me.shop.allow_duplex !== 0,
+          allowA3: me.shop.allow_a3 !== 0,
+          allowA5: me.shop.allow_a5 !== 0,
+          allowA6: me.shop.allow_a6 !== 0,
+          allowA7: me.shop.allow_a7 !== 0,
+          allowLetter: me.shop.allow_letter !== 0,
+          allowLegal: me.shop.allow_legal !== 0,
+        });
         setRateBw(String(me.shop.rate_bw));
         setRateColor(String(me.shop.rate_color));
         setDuplexDiscount(String(me.shop.duplex_discount ?? 0));
@@ -959,7 +971,7 @@ export default function ShopDashboardPage() {
                   <form onSubmit={handleSaveSettings} className="space-y-3.5">
                     <fieldset className="flex flex-wrap gap-4">
                       <legend>Print options available at your shop</legend>
-                      {([["allowColor","Colour"],["allowDuplex","Double-sided"],["allowA3","A3"],["allowLegal","Legal"]] as const).map(([key,label]) => (
+                      {([["allowColor","Colour"],["allowDuplex","Double-sided"],["allowA3","A3"],["allowA5","A5"],["allowA6","A6"],["allowA7","A7"],["allowLetter","Letter"],["allowLegal","Legal"]] as const).map(([key,label]) => (
                         <label key={key}><input type="checkbox" checked={options[key]} onChange={e => setOptions({...options,[key]:e.target.checked})} /> {label}</label>
                       ))}
                     </fieldset>

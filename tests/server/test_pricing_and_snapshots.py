@@ -126,7 +126,8 @@ def test_owner_controls_public_print_options(client: TestClient) -> None:
     headers = {"Authorization": f"Bearer {shop['shopSessionToken']}"}
     saved = client.put("/api/shop/settings", headers=headers, json={
         "rateBw": 3, "rateColor": 11, "allowColor": False, "allowDuplex": False,
-        "allowA3": False, "allowLegal": False,
+        "allowA3": False, "allowA5": False, "allowA6": False, "allowA7": False,
+        "allowLetter": False, "allowLegal": False,
     })
     assert saved.status_code == 200
     offered = client.get(public).json()["shop"]
@@ -134,5 +135,9 @@ def test_owner_controls_public_print_options(client: TestClient) -> None:
     quote = client.post(public + "/quote", files={"files": ("one.pdf", make_pdf_bytes(), "application/pdf")})
     assert quote.status_code == 200
     tokens = quote.json()["uploadTokens"]
-    for option in ({"colorMode": "color"}, {"duplexMode": "long"}, {"paperSize": "A3"}, {"paperSize": "Legal"}):
+    for option in (
+        {"colorMode": "color"}, {"duplexMode": "long"}, {"paperSize": "A3"},
+        {"paperSize": "A5"}, {"paperSize": "A6"}, {"paperSize": "A7"},
+        {"paperSize": "Letter"}, {"paperSize": "Legal"},
+    ):
         assert client.post(public + "/reprice", json={"uploadTokens": tokens, **option}).status_code == 400

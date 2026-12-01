@@ -59,7 +59,7 @@ import { cn } from "@/lib/utils";
 const MARQUEE_FEATURES = [
   "UPI Direct QR & Deep Link",
   "Duplex (Long / Short Edge)",
-  "A4 / A3 / Legal Sizes",
+  "A3 / A4 / A5 / A6 / A7 / Letter / Legal",
   "Multi-Printer Color Routing",
   "Windows DPAPI Secret Lock",
   "Server-Side Authoritative Pricing",
@@ -398,6 +398,10 @@ function HomeClientInner({
   const paperLabels: Record<string, string> = {
     A4: "A4",
     A3: "A3",
+    A5: "A5",
+    A6: "A6",
+    A7: "A7",
+    Letter: "Letter",
     Legal: "Legal",
   };
   const orientLabels: Record<string, string> = {
@@ -830,6 +834,10 @@ function HomeClientInner({
                           <SelectContent>
                             <SelectItem value="A4">A4</SelectItem>
                             {shop?.allowA3 !== false && (<SelectItem value="A3">A3</SelectItem>)}
+                            {shop?.allowA5 && (<SelectItem value="A5">A5</SelectItem>)}
+                            {shop?.allowA6 && (<SelectItem value="A6">A6</SelectItem>)}
+                            {shop?.allowA7 && (<SelectItem value="A7">A7</SelectItem>)}
+                            {shop?.allowLetter && (<SelectItem value="Letter">Letter</SelectItem>)}
                             {shop?.allowLegal !== false && (<SelectItem value="Legal">Legal</SelectItem>)}
                           </SelectContent>
                         </Select>

@@ -138,7 +138,7 @@ def calculate_order_quote(
     norm_duplex = duplex_aliases[raw_duplex]
 
     norm_paper = str(paper_size or "A4").strip().upper()
-    if norm_paper not in {"A4", "A3", "A5", "LETTER", "LEGAL"}:
+    if norm_paper not in {"A3", "A4", "A5", "A6", "A7", "LETTER", "LEGAL"}:
         raise HTTPException(status_code=400, detail="Unsupported paper size")
 
     billed_pages = count_billed_pages(total_document_pages, custom_pages)
@@ -146,7 +146,7 @@ def calculate_order_quote(
     rate_bw = Decimal(str(shop["rate_bw"])).quantize(Decimal("0.01"))
     if ((norm_color == "color" and not shop.get("allow_color", True))
             or (norm_duplex != "simplex" and not shop.get("allow_duplex", True))
-            or (norm_paper in {"A3", "LEGAL"} and not shop.get("allow_" + norm_paper.lower(), True))):
+            or (norm_paper != "A4" and not shop.get("allow_" + norm_paper.lower(), True))):
         raise HTTPException(status_code=400, detail="This shop does not offer the selected print option")
     rate_color = Decimal(str(shop["rate_color"])).quantize(Decimal("0.01"))
     duplex_disc = Decimal(str(shop.get("duplex_discount") or 0)).quantize(Decimal("0.01"))

@@ -13,6 +13,10 @@ export interface PublicShop {
   allowColor?: boolean;
   allowDuplex?: boolean;
   allowA3?: boolean;
+  allowA5?: boolean;
+  allowA6?: boolean;
+  allowA7?: boolean;
+  allowLetter?: boolean;
   allowLegal?: boolean;
 
   shopCode: string;
@@ -116,6 +120,10 @@ export interface ShopProfile {
   allow_color?: number;
   allow_duplex?: number;
   allow_a3?: number;
+  allow_a5?: number;
+  allow_a6?: number;
+  allow_a7?: number;
+  allow_letter?: number;
   allow_legal?: number;
 
   id: number;

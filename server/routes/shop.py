@@ -35,6 +35,10 @@ class ShopSettingsUpdateRequest(BaseModel):
     allowColor: bool | None = None
     allowDuplex: bool | None = None
     allowA3: bool | None = None
+    allowA5: bool | None = None
+    allowA6: bool | None = None
+    allowA7: bool | None = None
+    allowLetter: bool | None = None
     allowLegal: bool | None = None
     rateBw: float
     rateColor: float
@@ -141,11 +145,19 @@ async def update_shop_settings(
             """
             UPDATE shops
             SET rate_bw = ?, rate_color = ?, duplex_discount = ?, a3_multiplier = ?,
-                allow_color = COALESCE(?, allow_color), allow_duplex = COALESCE(?, allow_duplex), allow_a3 = COALESCE(?, allow_a3), allow_legal = COALESCE(?, allow_legal),
+                allow_color = COALESCE(?, allow_color), allow_duplex = COALESCE(?, allow_duplex),
+                allow_a3 = COALESCE(?, allow_a3), allow_a5 = COALESCE(?, allow_a5),
+                allow_a6 = COALESCE(?, allow_a6), allow_a7 = COALESCE(?, allow_a7),
+                allow_letter = COALESCE(?, allow_letter), allow_legal = COALESCE(?, allow_legal),
                 upi_id = ?, upi_display_name = ?, updated_at = ?
             WHERE id = ?
             """,
-            (new_bw, new_color, new_duplex, new_a3, body.allowColor, body.allowDuplex, body.allowA3, body.allowLegal, new_upi, new_upi_name or shop["shop_name"], now, shop_id),
+            (
+                new_bw, new_color, new_duplex, new_a3,
+                body.allowColor, body.allowDuplex, body.allowA3, body.allowA5,
+                body.allowA6, body.allowA7, body.allowLetter, body.allowLegal,
+                new_upi, new_upi_name or shop["shop_name"], now, shop_id,
+            ),
         )
         conn.execute(
             """

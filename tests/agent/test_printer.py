@@ -40,6 +40,8 @@ def test_sumatra_cli_flags_and_routing(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         printer.build_sumatra_print_settings(custom_pages="1;calc.exe")
 
+    assert "paper=A7" in printer.build_sumatra_print_settings(paper_size="A7")
+
     assert (
         printer.select_printer_for_job(
             default_printer="Default",
