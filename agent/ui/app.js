@@ -127,6 +127,15 @@ function escapeHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
+// A status poll can update the saved address, but must preserve an in-progress edit.
+function syncServerUrl(id, savedUrl) {
+  const field = document.getElementById(id);
+  if (field.dataset.savedUrl === undefined || field.value === field.dataset.savedUrl) {
+    field.value = savedUrl;
+  }
+  field.dataset.savedUrl = savedUrl;
+}
+
 function renderState(data) {
   currentState = data;
   applyTheme(data.theme);
@@ -175,8 +184,8 @@ function renderState(data) {
   document.getElementById("inpDuplexDisc").value = data.config.duplexDiscount ?? 0;
   document.getElementById("inpUpiId").value = data.upiId || "";
   document.getElementById("inpUpiName").value = data.upiName || "";
-  document.getElementById("inpServerUrl").value = data.serverUrl || "";
-  document.getElementById("loginServerUrl").value = data.serverUrl || "";
+  syncServerUrl("inpServerUrl", data.serverUrl || "");
+  syncServerUrl("loginServerUrl", data.serverUrl || "");
 
   renderOrders(data.recentOrders || []);
   if (!data.shopId && document.querySelector(".tab.active").dataset.tab === "dashboard") {
