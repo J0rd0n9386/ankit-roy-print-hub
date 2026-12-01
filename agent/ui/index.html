@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ankit Roy Print Agent - Desktop Client</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">AR</div>
+      <div>
+        <h1 id="shopTitle">Ankit Roy Print Agent</h1>
+        <small id="statusLine">Connecting...</small>
+      </div>
+    </div>
+    <div class="toolbar">
+      <span id="statusBadge" class="pill warn">OFFLINE</span>
+      <span id="wsBadge" class="pill">Polling</span>
+      <button id="pauseBtn" class="sm" onclick="togglePause()">Pause</button>
+      <button class="sm primary" onclick="manualSync()">Sync Now</button>
+      <button class="sm" onclick="toggleLang()" id="langBtn">हिंदी</button>
+      <button class="sm" onclick="toggleTheme()" id="themeBtn">Light</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="dashboard" onclick="switchTab('dashboard')" data-i18n="tabDashboard">Dashboard &amp; Queue</button>
+    <button class="tab" data-tab="settings" onclick="switchTab('settings')" data-i18n="tabSettings">Printers, UPI &amp; Rates</button>
+    <button class="tab" data-tab="poster" onclick="switchTab('poster')" data-i18n="tabPoster">QR Poster &amp; Plans</button>
+    <button class="tab" data-tab="login" onclick="switchTab('login')" data-i18n="tabLogin">Shop Login</button>
+    <button class="tab" data-tab="about" onclick="switchTab('about')" data-i18n="tabAbout">About &amp; Licenses</button>
+  </nav>
+
+  <main class="container">
+    <div id="toast" class="banner hidden"></div>
+    <div id="printerBanner" class="banner warn hidden"></div>
+
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard">
+      <div class="banner">
+        <div>
+          <strong data-i18n="activityLabel">Activity:</strong>
+          <span id="activityText">Queue is empty. Waiting for jobs...</span>
+        </div>
+        <small>Shop ID: <strong id="hdrShopId">-</strong> | Machine: <code id="hdrMachineId">-</code></small>
+      </div>
+
+      <div class="grid-4">
+        <div class="card"><div class="stat-label" data-i18n="todayOrders">Today Orders</div><div class="stat-value" id="stOrders">0</div></div>
+        <div class="card"><div class="stat-label" data-i18n="todayPages">Total Pages</div><div class="stat-value" id="stPages">0</div></div>
+        <div class="card"><div class="stat-label" data-i18n="bwColor">B&amp;W / Color</div><div class="stat-value" id="stSplit">0 / 0</div></div>
+        <div class="card"><div class="stat-label" data-i18n="todayEarnings">Today Earnings</div><div class="stat-value" id="stEarn">₹0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <strong data-i18n="recentQueue">Recent &amp; Pending Print Jobs</strong>
+          <div class="row">
+            <input id="searchInput" placeholder="Search order code / file..." style="width:220px;" oninput="searchOrders()" />
+            <input type="date" id="fromDate" style="width:145px;" />
+            <input type="date" id="toDate" style="width:145px;" />
+            <button class="sm" onclick="loadRangeStats()">Filter Stats</button>
+          </div>
+        </div>
+        <div id="rangeStatsOut" class="stat-label" style="margin-bottom:8px;"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th><th>File</th><th>Options</th><th>Amount</th><th>Payment</th><th>Status</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Printer Routing &amp; Alerts</h3>
+          <label>Default Printer</label>
+          <select id="selPrinter"></select>
+          <label>B&amp;W Printer Override (optional)</label>
+          <select id="selPrinterBw"></select>
+          <label>Color Printer Override (optional)</label>
+          <select id="selPrinterColor"></select>
+          <label>A3 Printer Override (optional)</label>
+          <select id="selPrinterA3"></select>
+          <label style="margin-top:12px;"><input type="checkbox" id="chkSound" /> Play sound alert on new jobs</label>
+          <label><input type="checkbox" id="chkTray" /> Minimize to Windows system tray on close</label>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Shop Rates &amp; UPI Payment Settings</h3>
+          <label>B&amp;W Rate (₹ / page, 0–1000, max 2 decimals)</label>
+          <input type="number" step="0.01" min="0" max="1000" id="inpRateBw" />
+          <label>Color Rate (₹ / page, 0–1000, max 2 decimals)</label>
+          <input type="number" step="0.01" min="0" max="1000" id="inpRateColor" />
+          <label>Duplex Discount (₹ / page)</label>
+          <input type="number" step="0.01" min="0" max="1000" id="inpDuplexDisc" />
+          <label>Shop UPI ID (VPA for Customer QR/Pay)</label>
+          <input id="inpUpiId" placeholder="yourshop@okaxis" />
+          <label>UPI Payee Display Name</label>
+          <input id="inpUpiName" placeholder="Your Cybercafe Name" />
+          <label>Cloud Server URL</label>
+          <input id="inpServerUrl" />
+          <label>Update Agent Token (leave blank to keep DPAPI-stored token)</label>
+          <input type="password" id="inpNewToken" placeholder="••••••••••••" />
+        </div>
+      </div>
+      <button class="primary" onclick="saveSettings()">Save Settings</button>
+    </section>
+
+    <!-- POSTER & PLANS -->
+    <section id="tab-poster" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Offline Shop QR Poster</h3>
+          <p class="stat-label">Generated locally without sending your shop URL to external QR servers.</p>
+          <div class="row">
+            <button class="primary" onclick="downloadQrPoster()">Download A4 QR PDF</button>
+            <button onclick="printQrPoster()">Print Poster Directly</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">Subscription Status &amp; Plans</h3>
+          <p class="stat-label">Expires: <strong id="expiryOut">-</strong></p>
+          <div id="plansList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOGIN -->
+    <section id="tab-login" class="hidden">
+      <div class="banner">
+        <span>Invite-only platform: Shopkeepers are provisioned by the Ankit Roy Print owner and set their password using their invite link.</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Login with Mobile &amp; Password</h3>
+          <label>Cloud Server URL</label>
+          <input id="loginServerUrl" placeholder="https://cloud-print-systrm.onrender.com" />
+          <label>Mobile Number</label>
+          <input id="loginPhone" placeholder="9876543210" />
+          <label>Password</label>
+          <input type="password" id="loginPassword" />
+          <button class="primary" style="margin-top:12px;" onclick="loginMobile()">Login</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">Connect with Shop ID &amp; Token</h3>
+          <label>Shop ID</label>
+          <input id="tokShopId" placeholder="ARP-1001" />
+          <label>Agent Token (stored DPAPI-encrypted)</label>
+          <input type="password" id="tokSecret" />
+          <button class="primary" style="margin-top:12px;" onclick="loginToken()">Connect Agent</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="tab-about" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0;">Ankit Roy Print Agent <span id="aboutVer">v2.0.0</span></h3>
+        <div class="row" style="margin-bottom:12px;">
+          <button onclick="checkUpdates()">Check for Updates</button>
+          <span id="updateOut" class="stat-label"></span>
+        </div>
+        <h4>Third-Party Print Engine Notice (GPLv3)</h4>
+        <pre id="licenseBox" class="license-box">Loading license notice...</pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
