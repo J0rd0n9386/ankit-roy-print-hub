@@ -1,7 +1,10 @@
-requests>=2.32.0
-websockets>=13.0
-pywebview>=5.3
-pystray>=0.19.5
-pillow>=10.4.0
-qrcode>=8.0
-pyinstaller>=6.10.0
+requests==2.34.2
+websockets==17.4
+cryptography==50.0.2
+packaging==26.4
+pywebview==6.2.1
+pythonnet==3.2.1
+pystray==0.19.5
+pillow==13.0.0
+qrcode==8.2
+pyinstaller==6.22.3

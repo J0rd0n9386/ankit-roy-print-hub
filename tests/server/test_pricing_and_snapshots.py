@@ -61,12 +61,12 @@ def test_rate_validation_audit_and_immutable_order_snapshot(client: TestClient) 
     )
     assert upd1.status_code == 200
 
-    # Customer uploads 6-page PDF, selects custom pages "1-3,5" (4 billed pages), duplex, 2 copies
+    # Customer uploads 6-page PDF, selects custom pages "1-3,5" (4 billed pages), duplex ("long" alias), 2 copies
     # Expected per-page: 3.50 - 0.50 = 3.00 -> 3.00 * 4 * 2 = 24.00
     quote_resp = client.post(
         f"/api/public/shops/{shop['shopCode']}/quote",
         files=[("files", ("notes.pdf", make_pdf_bytes(6), "application/pdf"))],
-        data={"copies": "2", "colorMode": "bw", "duplexMode": "duplexlong", "customPages": "1-3,5"},
+        data={"copies": "2", "colorMode": "bw", "duplexMode": "long", "customPages": "1-3,5"},
     )
     assert quote_resp.status_code == 200
     q_data = quote_resp.json()

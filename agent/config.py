@@ -68,22 +68,28 @@ class ConfigStore:
         """Load configuration from disk, removing any legacy plaintext Razorpay secrets."""
         with self._lock:
             merged = self._defaults()
+            needs_resave = False
             if self._path.is_file():
                 try:
                     raw = json.loads(self._path.read_text(encoding="utf-8"))
                     if isinstance(raw, dict):
-                        # Strip legacy plaintext secret keys if present
+                        if "RAZORPAY_KEY_SECRET" in raw or "RAZORPAY_KEY_ID" in raw:
+                            needs_resave = True
                         raw.pop("RAZORPAY_KEY_SECRET", None)
                         raw.pop("RAZORPAY_KEY_ID", None)
                         legacy_plain_token = raw.pop("AGENT_TOKEN", None)
                         for key, val in raw.items():
                             if key in merged:
                                 merged[key] = val
-                        if legacy_plain_token and not merged.get("AGENT_TOKEN_ENC"):
-                            merged["AGENT_TOKEN_ENC"] = protect_secret(str(legacy_plain_token).strip())
+                        if legacy_plain_token:
+                            needs_resave = True
+                            if not merged.get("AGENT_TOKEN_ENC"):
+                                merged["AGENT_TOKEN_ENC"] = protect_secret(str(legacy_plain_token).strip())
                 except Exception:
                     pass
             self._data = merged
+            if needs_resave:
+                self._save_locked()
 
     def _save_locked(self) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)

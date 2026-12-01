@@ -8,44 +8,56 @@
 </head>
 <body>
   <header class="nav">
-    <div class="brand"><span class="brand-badge">AR</span><span>Ankit Roy Print</span></div>
-    <div class="nav-links">
+    <div class="brand"><span class="brand-badge" aria-hidden="true">AR</span><span>Ankit Roy Print</span></div>
+    <nav class="nav-links" aria-label="Main navigation">
       <a href="/" data-i18n="navHome">Print / Home</a>
       <a href="/dashboard.html" data-i18n="navShop">Shop Dashboard</a>
       <a href="/admin.html" data-i18n="navAdmin">Owner Admin</a>
-      <button id="langToggleBtn" onclick="ARP.toggleLang(DICT)">हिंदी</button>
-    </div>
+      <button type="button" id="langToggleBtn" onclick="ARP.toggleLang(DICT)">हिंदी</button>
+    </nav>
   </header>
 
   <main class="wrap">
-    <div id="globalAlert" class="alert hidden"></div>
+    <div id="globalAlert" class="alert hidden" role="status" aria-live="polite"></div>
 
     <!-- LANDING / SHOP PICKER -->
-    <section id="landingSec">
+    <section id="landingSec" aria-labelledby="heroHeading">
       <div class="hero">
-        <h1 data-i18n="heroTitle">Fast Self-Service Cloud Printing</h1>
+        <h1 id="heroHeading" data-i18n="heroTitle">Fast Self-Service Cloud Printing</h1>
         <p data-i18n="heroSub">Scan the cybercafe QR code, upload PDF or photos, pay via UPI or at the counter, and pick up your print in seconds.</p>
         <div class="row">
+          <label for="manualShopCode" class="sr-only">Shop Code</label>
           <input id="manualShopCode" placeholder="Enter Shop Code (e.g. ARP-1001)" style="max-width:260px;" />
-          <button class="primary" onclick="openShopCode()" data-i18n="openShopBtn">Open Print Counter</button>
+          <button type="button" class="primary" onclick="openShopCode()" data-i18n="openShopBtn">Open Print Counter</button>
         </div>
       </div>
 
-      <div class="card">
-        <h3 style="margin-top:0;" data-i18n="trackTitle">Track an Existing Print Order</h3>
-        <div class="row">
-          <input id="trackCodeInput" placeholder="Order Code (e.g. ARP-A1B2C3)" style="max-width:260px;" />
-          <button onclick="lookupOrder()" data-i18n="trackBtn">Track Status</button>
+      <div class="grid-2">
+        <div class="card">
+          <h2 style="margin-top:0; font-size:18px;" data-i18n="trackTitle">Track an Existing Print Order</h2>
+          <div class="row">
+            <label for="trackCodeInput" class="sr-only">Order Code</label>
+            <input id="trackCodeInput" placeholder="Order Code (e.g. ARP-A1B2C3)" style="max-width:260px;" />
+            <button type="button" onclick="lookupOrder()" data-i18n="trackBtn">Track Status</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2 style="margin-top:0; font-size:18px;" data-i18n="whyTitle">Built for Cybercafes &amp; Print Shops</h2>
+          <ul style="margin:6px 0 0; padding-left:18px; color:var(--muted); font-size:14px;">
+            <li data-i18n="feat1">Instant QR upload for PDF, JPG &amp; PNG documents</li>
+            <li data-i18n="feat2">Live server-calculated pricing (B&amp;W, Color, Duplex, A3)</li>
+            <li data-i18n="feat3">Pay via UPI QR, Razorpay Online, or Counter Cash</li>
+          </ul>
         </div>
       </div>
     </section>
 
     <!-- CUSTOMER UPLOAD & PAYMENT FLOW -->
-    <section id="shopFlowSec" class="hidden">
+    <section id="shopFlowSec" class="hidden" aria-labelledby="shopNameHdr">
       <div class="card">
         <div class="row" style="justify-content:space-between;">
           <div>
-            <h2 id="shopNameHdr" style="margin:0;">Loading shop...</h2>
+            <h1 id="shopNameHdr" style="margin:0; font-size:22px;">Loading shop...</h1>
             <small id="shopRatesSub" style="color:var(--muted);"></small>
           </div>
           <span id="shopCodeBadge" class="pill ACTIVE"></span>
@@ -53,26 +65,27 @@
       </div>
 
       <div class="card" id="uploadCard">
-        <h3 style="margin-top:0;" data-i18n="stepUpload">1. Upload PDF or Image (JPG/PNG)</h3>
+        <h2 style="margin-top:0; font-size:18px;" data-i18n="stepUpload">1. Upload PDF or Image (JPG/PNG)</h2>
         <label for="fileInput" data-i18n="chooseFiles">Select File(s) — Max 25 MB each</label>
         <input id="fileInput" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple onchange="uploadForQuote()" />
-        <div id="uploadSpinner" class="alert warn hidden" style="margin-top:10px;">Uploading &amp; counting pages...</div>
-        <div id="uploadedList" style="margin-top:10px; font-size:13px; color:var(--muted);"></div>
+        <div id="uploadSpinner" class="alert warn hidden" style="margin-top:10px;" role="status" aria-live="polite">Uploading &amp; counting pages...</div>
+        <div id="uploadedEmpty" style="margin-top:8px; font-size:13px; color:var(--muted);" data-i18n="emptyFiles">No files selected yet.</div>
+        <div id="uploadedList" style="margin-top:10px; font-size:13px; font-weight:600; color:var(--ok);"></div>
 
         <div class="grid-2" style="margin-top:10px;">
           <div>
-            <label data-i18n="lblColor">Print Color</label>
+            <label for="optColor" data-i18n="lblColor">Print Color</label>
             <select id="optColor" onchange="reprice()">
               <option value="bw">Black &amp; White</option>
               <option value="color">Color</option>
             </select>
           </div>
           <div>
-            <label data-i18n="lblCopies">Copies</label>
+            <label for="optCopies" data-i18n="lblCopies">Copies</label>
             <input id="optCopies" type="number" min="1" max="500" value="1" onchange="reprice()" />
           </div>
           <div>
-            <label data-i18n="lblDuplex">Sides (Duplex)</label>
+            <label for="optDuplex" data-i18n="lblDuplex">Sides (Duplex)</label>
             <select id="optDuplex" onchange="reprice()">
               <option value="simplex">Single Side (Simplex)</option>
               <option value="duplexlong">Double Side (Long Edge)</option>
@@ -80,24 +93,25 @@
             </select>
           </div>
           <div>
-            <label data-i18n="lblPaper">Paper Size &amp; Orientation</label>
+            <label for="optPaper" data-i18n="lblPaper">Paper Size &amp; Orientation</label>
             <div class="row">
-              <select id="optPaper" onchange="reprice()" style="flex:1;">
+              <select id="optPaper" aria-label="Paper Size" onchange="reprice()" style="flex:1;">
                 <option value="A4">A4</option>
                 <option value="A3">A3</option>
+                <option value="Legal">Legal</option>
                 <option value="Letter">Letter</option>
               </select>
-              <select id="optOrient" style="flex:1;">
+              <select id="optOrient" aria-label="Orientation" style="flex:1;">
                 <option value="portrait">Portrait</option>
                 <option value="landscape">Landscape</option>
               </select>
             </div>
           </div>
         </div>
-        <label data-i18n="lblPages">Custom Pages (optional, e.g. 1-3,5 — leave blank for all pages)</label>
+        <label for="optPages" data-i18n="lblPages">Custom Pages (optional, e.g. 1-3,5 — leave blank for all pages)</label>
         <input id="optPages" placeholder="All pages" onchange="reprice()" />
 
-        <div class="price-box">
+        <div class="price-box" aria-live="polite">
           <div style="font-size:13px; color:var(--muted);" data-i18n="livePriceNote">Live Server-Calculated Total</div>
           <div class="price-total" id="livePrice">₹0.00</div>
           <div id="priceBreakdown" style="font-size:12px; color:var(--muted);">Upload a document to calculate exact price.</div>
@@ -105,57 +119,57 @@
 
         <div class="grid-2">
           <div>
-            <label data-i18n="lblCustName">Your Name (optional)</label>
+            <label for="custName" data-i18n="lblCustName">Your Name (optional)</label>
             <input id="custName" placeholder="Rahul" />
           </div>
           <div>
-            <label data-i18n="lblCustPhone">Mobile for Ready Alert (optional)</label>
+            <label for="custPhone" data-i18n="lblCustPhone">Mobile for Ready Alert (optional)</label>
             <input id="custPhone" placeholder="9876543210" />
           </div>
         </div>
 
-        <h3 style="margin:14px 0 6px;" data-i18n="stepPay">2. Choose Payment Option</h3>
-        <div class="pay-tabs">
-          <div id="payOptUPI" class="pay-opt active" onclick="selectPay('UPI')">UPI QR / App</div>
-          <div id="payOptCOUNTER" class="pay-opt" onclick="selectPay('COUNTER')">Pay at Counter</div>
-          <div id="payOptRAZORPAY" class="pay-opt hidden" onclick="selectPay('RAZORPAY')">Online (Razorpay)</div>
+        <h2 style="margin:14px 0 6px; font-size:18px;" data-i18n="stepPay">2. Choose Payment Option</h2>
+        <div class="pay-tabs" role="tablist" aria-label="Payment method">
+          <button type="button" role="tab" aria-selected="true" id="payOptUPI" class="pay-opt active" onclick="selectPay('UPI')">UPI QR / App</button>
+          <button type="button" role="tab" aria-selected="false" id="payOptCOUNTER" class="pay-opt" onclick="selectPay('COUNTER')">Pay at Counter</button>
+          <button type="button" role="tab" aria-selected="false" id="payOptRAZORPAY" class="pay-opt hidden" onclick="selectPay('RAZORPAY')">Online (Razorpay)</button>
         </div>
 
-        <button id="placeOrderBtn" class="primary" style="width:100%; margin-top:10px;" onclick="placeOrder()" disabled data-i18n="placeOrderBtn">
+        <button type="button" id="placeOrderBtn" class="primary" style="width:100%; margin-top:10px;" onclick="placeOrder()" disabled data-i18n="placeOrderBtn">
           Confirm &amp; Proceed to Pay
         </button>
       </div>
     </section>
 
     <!-- UPI PAYMENT & TRACKER SECTION -->
-    <section id="trackerSec" class="hidden">
+    <section id="trackerSec" class="hidden" aria-live="polite">
       <div class="card">
         <div class="row" style="justify-content:space-between;">
           <div>
             <small style="color:var(--muted);">Order Code</small>
-            <h2 id="trkCode" style="margin:0;">-</h2>
+            <h1 id="trkCode" style="margin:0; font-size:24px;">-</h1>
           </div>
           <span id="trkStatus" class="pill">-</span>
         </div>
         <p id="trkSummary" style="margin:10px 0;"></p>
 
         <div id="upiBox" class="upi-card hidden">
-          <h3 style="margin-top:0;" data-i18n="upiTitle">Scan &amp; Pay Exact Amount via Any UPI App</h3>
-          <img id="upiQrImg" alt="UPI Payment QR" />
+          <h2 style="margin-top:0; font-size:18px;" data-i18n="upiTitle">Scan &amp; Pay Exact Amount via Any UPI App</h2>
+          <img id="upiQrImg" alt="UPI Payment QR Code" />
           <p style="margin:8px 0;"><strong>UPI ID:</strong> <code id="upiVpaText"></code> | <strong>Amount:</strong> ₹<span id="upiAmtText"></span></p>
           <a id="upiDeepLink" class="btn primary" href="#">Open UPI App (GPay / PhonePe / Paytm)</a>
-          <div style="max-width:340px; margin:14px auto 0; text-align:left;">
-            <label data-i18n="utrLabel">Enter 12-Digit UPI Reference / UTR Number after paying</label>
+          <div style="max-width:360px; margin:14px auto 0; text-align:left;">
+            <label for="utrInput" data-i18n="utrLabel">Enter 12-Digit UPI Reference / UTR Number after paying</label>
             <div class="row">
               <input id="utrInput" placeholder="e.g. 412345678901" style="flex:1;" />
-              <button class="primary" onclick="submitUtr()" data-i18n="submitUtrBtn">Submit UTR</button>
+              <button type="button" class="primary" onclick="submitUtr()" data-i18n="submitUtrBtn">Submit UTR</button>
             </div>
           </div>
         </div>
 
         <div id="trkHoldNote" class="alert warn hidden" style="margin-top:12px;"></div>
         <div class="row" style="margin-top:14px;">
-          <button onclick="refreshTracker()">Refresh Status</button>
+          <button type="button" onclick="refreshTracker()">Refresh Status</button>
           <a class="btn" href="/">New Print Order</a>
         </div>
       </div>
@@ -170,10 +184,16 @@
         heroTitle: "Fast Self-Service Cloud Printing",
         heroSub: "Scan the cybercafe QR code, upload PDF or photos, pay via UPI or at the counter, and pick up your print in seconds.",
         openShopBtn: "Open Print Counter", trackTitle: "Track an Existing Print Order", trackBtn: "Track Status",
+        whyTitle: "Built for Cybercafes & Print Shops",
+        feat1: "Instant QR upload for PDF, JPG & PNG documents",
+        feat2: "Live server-calculated pricing (B&W, Color, Duplex, A3)",
+        feat3: "Pay via UPI QR, Razorpay Online, or Counter Cash",
         stepUpload: "1. Upload PDF or Image (JPG/PNG)", chooseFiles: "Select File(s) — Max 25 MB each",
+        emptyFiles: "No files selected yet.",
         lblColor: "Print Color", lblCopies: "Copies", lblDuplex: "Sides (Duplex)",
         lblPaper: "Paper Size & Orientation", lblPages: "Custom Pages (optional, e.g. 1-3,5)",
-        livePriceNote: "Live Server-Calculated Total", stepPay: "2. Choose Payment Option",
+        livePriceNote: "Live Server-Calculated Total", lblCustName: "Your Name (optional)",
+        lblCustPhone: "Mobile for Ready Alert (optional)", stepPay: "2. Choose Payment Option",
         placeOrderBtn: "Confirm & Proceed to Pay", upiTitle: "Scan & Pay Exact Amount via Any UPI App",
         utrLabel: "Enter 12-Digit UPI Reference / UTR Number after paying", submitUtrBtn: "Submit UTR",
       },
@@ -182,10 +202,16 @@
         heroTitle: "तेज़ सेल्फ-सर्विस क्लाउड प्रिंटिंग",
         heroSub: "दुकान का QR स्कैन करें, PDF या फोटो अपलोड करें, UPI या काउंटर पर भुगतान करें और तुरंत प्रिंट प्राप्त करें।",
         openShopBtn: "प्रिंट काउंटर खोलें", trackTitle: "अपना ऑर्डर स्टेटस ट्रैक करें", trackBtn: "स्टेटस देखें",
+        whyTitle: "साइबर कैफ़े और प्रिंट दुकानों के लिए",
+        feat1: "PDF, JPG और PNG दस्तावेज़ों का तुरंत QR अपलोड",
+        feat2: "लाइव सर्वर-गणित मूल्य (B&W, कलर, डुप्लेक्स, A3)",
+        feat3: "UPI QR, Razorpay या काउंटर नकद से भुगतान",
         stepUpload: "1. PDF या फोटो (JPG/PNG) अपलोड करें", chooseFiles: "फ़ाइल चुनें (अधिकतम 25 MB)",
+        emptyFiles: "अभी कोई फ़ाइल चुनी नहीं गई है।",
         lblColor: "प्रिंट प्रकार", lblCopies: "कॉपी की संख्या", lblDuplex: "दोनों तरफ़ प्रिंट (Duplex)",
         lblPaper: "पेपर साइज और ओरिएंटेशन", lblPages: "कस्टम पेज (वैकल्पिक, जैसे 1-3,5)",
-        livePriceNote: "लाइव सर्वर-गणित कुल शुल्क", stepPay: "2. भुगतान विकल्प चुनें",
+        livePriceNote: "लाइव सर्वर-गणित कुल शुल्क", lblCustName: "आपका नाम (वैकल्पिक)",
+        lblCustPhone: "मोबाइल नंबर (वैकल्पिक)", stepPay: "2. भुगतान विकल्प चुनें",
         placeOrderBtn: "आगे बढ़ें और भुगतान करें", upiTitle: "किसी भी UPI ऐप से स्कैन कर भुगतान करें",
         utrLabel: "भुगतान के बाद 12-अंकों का UTR / रेफरेंस नंबर दर्ज करें", submitUtrBtn: "UTR सबमिट करें",
       },
@@ -201,13 +227,17 @@
       selectedPay = mode;
       ["UPI", "COUNTER", "RAZORPAY"].forEach((m) => {
         const el = document.getElementById(`payOpt${m}`);
-        if (el) el.classList.toggle("active", m === mode);
+        if (el) {
+          const active = m === mode;
+          el.classList.toggle("active", active);
+          el.setAttribute("aria-selected", active ? "true" : "false");
+        }
       });
     }
 
     function openShopCode() {
       const code = document.getElementById("manualShopCode").value.trim().toUpperCase();
-      if (!code) return;
+      if (!code) return ARP.showAlert("globalAlert", "Please enter a Shop Code.", "warn");
       window.location.href = `/?shop=${encodeURIComponent(code)}`;
     }
 
@@ -238,6 +268,7 @@
       if (!files.length) return;
       const spin = document.getElementById("uploadSpinner");
       spin.classList.remove("hidden");
+      document.getElementById("uploadedEmpty").classList.add("hidden");
       try {
         const fd = new FormData();
         for (const f of files) fd.append("files", f);
@@ -347,7 +378,7 @@
 
     async function lookupOrder() {
       const code = document.getElementById("trackCodeInput").value.trim().toUpperCase();
-      if (!code) return;
+      if (!code) return ARP.showAlert("globalAlert", "Please enter an Order Code.", "warn");
       activeOrderCode = code;
       document.getElementById("landingSec").classList.add("hidden");
       document.getElementById("trackerSec").classList.remove("hidden");

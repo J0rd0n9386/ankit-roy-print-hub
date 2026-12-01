@@ -28,6 +28,7 @@ class ServerSettings:
     agent_release_version: str
     agent_download_url: str
     agent_sha256: str
+    agent_update_signature: str = ""
 
 
 def load_settings() -> ServerSettings:
@@ -57,4 +58,5 @@ def load_settings() -> ServerSettings:
         agent_release_version=os.environ.get("AGENT_RELEASE_VERSION", "2.0.0"),
         agent_download_url=os.environ.get("AGENT_DOWNLOAD_URL", "").strip(),
         agent_sha256=os.environ.get("AGENT_SHA256", "").strip().lower(),
+        agent_update_signature=os.environ.get("AGENT_UPDATE_SIGNATURE", "").strip(),
     )

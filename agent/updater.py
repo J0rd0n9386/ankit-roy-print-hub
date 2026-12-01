@@ -1,13 +1,19 @@
-"""SHA-256 verified auto-update client for Ankit Roy Print Agent."""
+"""Ed25519 signature + SHA-256 verified auto-update client for Ankit Roy Print Agent."""
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import logging
+import os
+import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 import requests
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from packaging.version import Version
 
 from agent import APP_VERSION
@@ -24,12 +30,42 @@ class UpdateCheckResult:
     latest_version: str
     download_url: str = ""
     sha256: str = ""
+    signature: str = ""
     release_notes: str = ""
     error: str = ""
 
 
-def check_for_update(server_url: str, current_version: str = APP_VERSION, timeout: int = 8) -> UpdateCheckResult:
-    """Query `/api/agent/version` and compare semantic versions."""
+def verify_manifest_signature(
+    *,
+    version: str,
+    download_url: str,
+    sha256_hex: str,
+    signature_b64: str,
+    public_key_b64: str,
+) -> bool:
+    """Verify Ed25519 release signature over canonical manifest payload."""
+    if not public_key_b64.strip():
+        return True
+    if not signature_b64.strip():
+        return False
+    try:
+        pub = Ed25519PublicKey.from_public_bytes(base64.b64decode(public_key_b64))
+        msg = f"{version}|{download_url}|{sha256_hex.lower()}".encode()
+        pub.verify(base64.b64decode(signature_b64), msg)
+        return True
+    except (InvalidSignature, Exception) as exc:
+        logger.warning("Manifest signature verification failed: %s", exc)
+        return False
+
+
+def check_for_update(
+    server_url: str,
+    current_version: str = APP_VERSION,
+    *,
+    public_key_b64: str = "",
+    timeout: int = 8,
+) -> UpdateCheckResult:
+    """Query `/api/agent/version`, check semantic version, and verify Ed25519 signature."""
     try:
         resp = requests.get(f"{server_url.rstrip('/')}/api/agent/version", timeout=timeout)
         if resp.status_code != 200:
@@ -43,7 +79,23 @@ def check_for_update(server_url: str, current_version: str = APP_VERSION, timeou
         latest = str(data.get("version") or current_version).strip()
         dl_url = str(data.get("downloadUrl") or "").strip()
         sha = str(data.get("sha256") or "").strip().lower()
+        sig = str(data.get("signature") or "").strip()
         notes = str(data.get("notes") or "")
+
+        if not verify_manifest_signature(
+            version=latest,
+            download_url=dl_url,
+            sha256_hex=sha,
+            signature_b64=sig,
+            public_key_b64=public_key_b64,
+        ):
+            return UpdateCheckResult(
+                update_available=False,
+                current_version=current_version,
+                latest_version=latest,
+                error="Update manifest signature verification failed",
+            )
+
         is_newer = Version(latest) > Version(current_version) and bool(dl_url) and len(sha) == 64
         return UpdateCheckResult(
             update_available=is_newer,
@@ -51,6 +103,7 @@ def check_for_update(server_url: str, current_version: str = APP_VERSION, timeou
             latest_version=latest,
             download_url=dl_url,
             sha256=sha,
+            signature=sig,
             release_notes=notes,
         )
     except Exception as exc:
@@ -94,3 +147,12 @@ def download_and_verify_update(
 
     tmp_path.replace(dest_path)
     return dest_path
+
+
+def apply_update_and_restart(installer_exe: Path) -> None:
+    """Launch verified installer silently and terminate current agent process."""
+    if not installer_exe.is_file():
+        raise FileNotFoundError(f"Installer not found: {installer_exe}")
+    if sys.platform == "win32":
+        subprocess.Popen([str(installer_exe), "/VERYSILENT", "/NORESTART"])
+    os._exit(0)

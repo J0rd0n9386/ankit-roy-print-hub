@@ -142,3 +142,26 @@ def test_idempotent_recovery_when_status_post_fails_after_print(tmp_path: Path) 
     assert len(printed) == 1
     assert db.get_pending_status_syncs() == []
     assert http.posted_statuses[-1]["status"] == "COMPLETED"
+
+
+def test_transient_download_retry_with_backoff_succeeds(tmp_path: Path) -> None:
+    http = _FakeHttp()
+    http.jobs = [{"id": 14, "order_code": "ARP-14", "filename": '["retry.pdf"]', "copies": 1}]
+    attempts = {"count": 0}
+    orig_get = http.get
+
+    def flaky_get(url: str, **kwargs: Any):
+        if "/api/agent/pending-jobs" not in url:
+            attempts["count"] += 1
+            if attempts["count"] < 2:
+                return _FakeResponse(503)
+        return orig_get(url, **kwargs)
+
+    http.get = flaky_get  # type: ignore[method-assign]
+    worker, _db, printed = _make_worker(tmp_path, http, printer_ready=True)
+    worker.retry_base_delay = 0.01
+
+    worker.run_single_pass()
+    assert attempts["count"] == 2
+    assert len(printed) == 1
+    assert http.posted_statuses[-1]["status"] == "COMPLETED"

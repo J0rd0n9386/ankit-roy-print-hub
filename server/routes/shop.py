@@ -19,7 +19,12 @@ from server.security import (
 from server.services.files import delete_order_files
 from server.services.notifications import dispatch_notification
 from server.services.pricing import validate_rate_decimal, validate_upi_id
-from server.services.reports import get_shop_report_data, render_report_csv, render_report_xlsx
+from server.services.reports import (
+    get_shop_report_data,
+    render_report_csv,
+    render_report_pdf,
+    render_report_xlsx,
+)
 
 router = APIRouter(prefix="/api/shop", tags=["shop"])
 
@@ -341,6 +346,13 @@ def export_shop_report(
             content=data,
             media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": f'attachment; filename="{shop["shop_code"]}_{f_date}_{t_date}.csv"'},
+        )
+    if fmt == "pdf":
+        data = render_report_pdf(shop["shop_name"], report)
+        return Response(
+            content=data,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{shop["shop_code"]}_{f_date}_{t_date}.pdf"'},
         )
     data = render_report_xlsx(shop["shop_name"], report)
     return Response(

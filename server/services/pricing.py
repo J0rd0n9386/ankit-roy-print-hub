@@ -123,11 +123,19 @@ def calculate_order_quote(
         raise HTTPException(status_code=400, detail="Copies must be between 1 and 500")
 
     norm_color = "color" if str(color_mode or "bw").strip().lower() in {"color", "colour"} else "bw"
-    norm_duplex = str(duplex_mode or "simplex").strip().lower()
-    if norm_duplex not in {"simplex", "duplexlong", "duplexshort", "duplex"}:
+    duplex_aliases = {
+        "none": "simplex",
+        "simplex": "simplex",
+        "long": "duplexlong",
+        "duplex": "duplexlong",
+        "duplexlong": "duplexlong",
+        "short": "duplexshort",
+        "duplexshort": "duplexshort",
+    }
+    raw_duplex = str(duplex_mode or "simplex").strip().lower()
+    if raw_duplex not in duplex_aliases:
         raise HTTPException(status_code=400, detail="Unsupported duplex mode")
-    if norm_duplex == "duplex":
-        norm_duplex = "duplexlong"
+    norm_duplex = duplex_aliases[raw_duplex]
 
     norm_paper = str(paper_size or "A4").strip().upper()
     if norm_paper not in {"A4", "A3", "A5", "LETTER", "LEGAL"}:

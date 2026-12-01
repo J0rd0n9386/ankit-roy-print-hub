@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from agent.paths import resolve_paths
 from agent.qr_poster import build_poster_html, generate_qr_poster_pdf
-from agent.updater import download_and_verify_update
+from agent.updater import download_and_verify_update, verify_manifest_signature
 
 
 def test_qr_poster_is_offline_escaped_and_rebranded(tmp_path: Path) -> None:
@@ -65,3 +68,36 @@ def test_updater_verifies_sha256_and_rejects_mismatch(tmp_path: Path) -> None:
 
         with pytest.raises(ValueError, match="SHA-256 mismatch"):
             download_and_verify_update("https://example.test/app.exe", "0" * 64, tmp_path / "bad.exe")
+
+
+def test_ed25519_manifest_signature_verification() -> None:
+    priv = Ed25519PrivateKey.generate()
+    pub_bytes = priv.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    pub_b64 = base64.b64encode(pub_bytes).decode("ascii")
+    sha = "a" * 64
+    dl_url = "https://example.test/AnkitRoyPrintSetup.exe"
+    sig_b64 = base64.b64encode(priv.sign(f"2.0.1|{dl_url}|{sha}".encode())).decode("ascii")
+
+    assert (
+        verify_manifest_signature(
+            version="2.0.1",
+            download_url=dl_url,
+            sha256_hex=sha,
+            signature_b64=sig_b64,
+            public_key_b64=pub_b64,
+        )
+        is True
+    )
+    assert (
+        verify_manifest_signature(
+            version="2.0.1",
+            download_url=dl_url,
+            sha256_hex="b" * 64,
+            signature_b64=sig_b64,
+            public_key_b64=pub_b64,
+        )
+        is False
+    )

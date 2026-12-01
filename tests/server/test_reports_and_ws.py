@@ -80,6 +80,15 @@ def test_reports_excel_csv_backup_and_websocket_push(client: TestClient, tmp_pat
     assert csv_resp.status_code == 200
     assert order_resp["orderCode"] in csv_resp.text
 
+    # PDF export
+    pdf_resp = client.get(
+        f"/api/shop/reports/export?fromDate={today}&toDate={today}&format=pdf",
+        headers=shop_headers,
+    )
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.headers["content-type"] == "application/pdf"
+    assert b"%PDF-" in pdf_resp.content[:1024]
+
     # Online SQLite backup verification
     backup_file = backup_sqlite(client.app.state.db.db_path, tmp_path / "backups")
     assert backup_file.is_file()

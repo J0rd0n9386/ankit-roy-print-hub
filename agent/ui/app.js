@@ -335,6 +335,17 @@ async function checkUpdates() {
     : res.error || `Up to date (v${res.currentVersion}).`;
 }
 
+async function copyDiagnostics() {
+  const res = await api().get_diagnostics();
+  if (!res || !res.diagnostics) return showToast("Diagnostics unavailable.", "err");
+  try {
+    await navigator.clipboard.writeText(res.diagnostics);
+    showToast("Sanitized diagnostics copied to clipboard!", "ok");
+  } catch (_e) {
+    showToast("Diagnostics ready in About panel.", "warn");
+  }
+}
+
 window.addEventListener("pywebviewready", () => {
   refreshData();
   setInterval(refreshData, 5000);

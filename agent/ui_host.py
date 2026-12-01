@@ -522,6 +522,41 @@ class AppBridge:
             "sumatraLicense": notice,
         }
 
+    def get_diagnostics(self) -> dict[str, Any]:
+        """Return sanitized diagnostic snapshot and recent log tail (never includes raw tokens)."""
+        import re
+
+        log_tail = "(no log file yet)"
+        log_file = self.paths.logs_dir / "agent.log"
+        if log_file.is_file():
+            lines = log_file.read_text(encoding="utf-8", errors="replace").splitlines()[-60:]
+            sanitized = [
+                re.sub(r"(agt_[A-Za-z0-9_\-]+|Bearer\s+[A-Za-z0-9._\-]+)", "[REDACTED]", ln)
+                for ln in lines
+            ]
+            log_tail = "\n".join(sanitized)
+
+        selected = str(self.config.get("SELECTED_PRINTER", "Windows Default Printer"))
+        health = check_printer_health(selected)
+        payload = {
+            "app": APP_NAME,
+            "version": APP_VERSION,
+            "shopId": self.config.get("SHOP_ID", ""),
+            "serverUrl": self.config.get("SERVER_URL", ""),
+            "machineId": self.machine_id,
+            "workerStatus": self.worker.status,
+            "statusMessage": self.worker.status_message,
+            "wsConnected": self.worker.ws_connected,
+            "paused": self.worker.paused,
+            "selectedPrinter": selected,
+            "printerReady": health.is_ready,
+            "printerReason": health.reason,
+            "sumatraExists": self.paths.sumatra_path.is_file(),
+            "dataDir": str(self.paths.data_dir),
+            "logTail": log_tail,
+        }
+        return {"success": True, "diagnostics": json.dumps(payload, indent=2)}
+
 
 def launch_agent_window(
     *,

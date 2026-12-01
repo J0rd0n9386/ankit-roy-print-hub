@@ -1,56 +1,47 @@
 # Implementation Walkthrough — Ankit Roy Print (Cloud Print SaaS)
 
-> **Scope Completed:** Phases 0 through 6 (Audit & Plan, Security & Stability, Print Features & Health, WebSocket/Tray/Auto-Update/Packaging, Bilingual Website with UPI Option, Admin Panel/Staff/Notifications, CI/Backups/Docs).
+> **Scope Completed:** Phases 0 through 6 (Audit & Plan, Security & Stability, Print Features & Health, WebSocket/Tray/Auto-Update/Packaging, Bilingual Website with UPI Option, Admin Panel/Staff/Notifications, CI/Backups/Docs), verified with `pytest`, `ruff`, PyInstaller build, and live localhost browser testing at `1280x800` and `375x812`.
 
 ---
 
-## 1. Key Implemented Changes
+## 1. Before vs. After Behavior
 
-### Rebranding & Automatic Legacy Migration
-- Renamed all user-facing branding, window title (`Ankit Roy Print Agent - Desktop Client`), desktop shortcut (`Ankit Roy Print Agent.lnk`), offline fallback, QR poster (`Powered by Ankit Roy Print`), PyInstaller output (`Ankit Roy Print Agent.exe`), and release zip (`Ankit_Roy_Print_Agent.zip`).
-- Added automatic one-time migration (`agent/migrate.py`) from `%LOCALAPPDATA%\AzadPrintAgent\` -> `%LOCALAPPDATA%\AnkitRoyPrintAgent\`, preserving `local_history.db` and `daily_prints/`, stripping legacy plaintext `RAZORPAY_KEY_SECRET`, DPAPI-encrypting `AGENT_TOKEN`, and safely replacing `Azad Print Agent.lnk` without shell string interpolation.
-
-### Phase 1 — Security & Stability
-- **Windows DPAPI & Zero Client Secrets:** `agent/security.py` & `agent/config.py` encrypt `AGENT_TOKEN` via `CryptProtectData`/`CryptUnprotectData` (`dpapi:...`), write JSON atomically (`os.replace`), drop `.upper()` token mangling, and never expose secrets in `AppBridge.get_init_data()`. `RAZORPAY_KEY_SECRET` is strictly server-side (`server/config.py` + `server/services/payments.py`).
-- **Bundled Local WebView UI:** `agent/ui_host.py` loads `agent/ui/index.html` locally instead of executing remote `/agent_ui.html` inside the privileged JS bridge, and constrains `open_order_file` / `reprint_order` to `DAILY_PRINTS_DIR` via `ensure_path_within`.
-- **Reliable Sync & Idempotency:** `agent/local_db.py` uses WAL SQLite + `busy_timeout=5000` + `print_jobs_idempotency` + `pending_status_sync` tables; `agent/sync_client.py` adds exponential backoff, `502`/`503` cold-start status distinction, signed file downloads with `%PDF-` header verification, atomic `temp_downloads/` staging, and multi-file batch failure aborting before printing.
-- **Offline QR Poster:** `agent/qr_poster.py` generates QR PNGs locally with `qrcode` and HTML-escapes shop data.
-- **Invite-Only Auth & Tenant Isolation:** `POST /api/register-shop` returns `403`. `server/security.py` uses Argon2 (`argon2-cffi`), rate limiting (`SlidingWindowRateLimiter`), HMAC-signed session/file tokens, and strict `shop_id` enforcement across `server/routes/shop.py` and `server/routes/agent.py`.
-- **Authoritative Pricing & Snapshots:** `server/services/pricing.py` validates rates `[0, 1000]` (max 2 decimals), records `rate_audit_logs`, counts real PDF pages (`pikepdf`), and snapshots rates into `orders`.
-
-### Phase 2 — Print Features & Printer Health
-- `agent/printer.py` performs pre-print `Win32_Printer` health inspection (`WorkOffline`, `PrinterStatus`, `DetectedErrorState`), places unready jobs into `ON_HOLD` (`agent/sync_client.py` + `server/routes/agent.py`), supports multi-printer routing (`PRINTER_BW`, `PRINTER_COLOR`, `PRINTER_A3`), and passes SumatraPDF `-print-settings` for `duplexlong`/`duplexshort`/`simplex`, `paper=A4|A3|Letter|Legal|A5`, `portrait`/`landscape`, `color`/`monochrome`, page ranges, and copies.
-
-### Phase 3 — Real-Time Agent Upgrade & Packaging
-- **WebSocket Push + Polling Fallback:** `server/services/ws_hub.py` (`/ws/agent`) + `agent/sync_client.py` push `NEW_JOB`, `HOLD_RESUMED`, `RATES_UPDATED`.
-- **System Tray & Auto-Updater:** `agent/tray.py` (`pystray`) and `agent/updater.py` (SHA-256 verified release manifest).
-- **Packaging & GPLv3 Notice:** `AnkitRoyPrintAgent.spec`, `scripts/build_agent.ps1`, `installer/ankit_roy_print.iss`, `THIRD_PARTY_NOTICES.md`, and `agent/assets/SUMATRAPDF_LICENSE.txt` (`SumatraPDF 3.6.1`, GPLv3).
-
-### Phase 4 & 5 — Bilingual Web Portals (with UPI Option) & Admin Panel
-- **Customer Portal (`server/web/index.html`, `server/routes/public.py`):** Hindi + English mobile-first UI supporting PDF/JPG/PNG upload, server page counting & live reprice, **UPI Direct QR + `upi://pay` Deep Link + UTR submission**, **Pay at Counter**, **Razorpay Online**, and live order tracking. Customer files are auto-deleted immediately upon `COMPLETED`/`CANCELLED` (`delete_order_files`) or TTL expiration (`purge_expired_files`).
-- **Shopkeeper Dashboard (`server/web/dashboard.html`, `server/routes/shop.py`):** Live queue, one-click UPI UTR & counter verification, rate + UPI VPA settings with audit log, staff operator CRUD, and date-range reports with Excel (`.xlsx`), CSV, and print-PDF export (`server/services/reports.py`).
-- **Platform Owner Admin Panel (`server/web/admin.html`, `server/web/setup-account.html`, `server/routes/admin.py`):** Invite-only shop creation generating single-use password setup links, enable/disable/renew, machine-ID reset, plans, and platform audit logs, plus notification logging/webhook dispatch (`server/services/notifications.py`).
-
-### Phase 6 — Production Hardening, CI & Backups
-- Added `.github/workflows/ci.yml`, `render.yaml`, `.env.example`, `scripts/backup_db.py`, `/healthz`, `/readyz`, `README.md`, and `DEPLOYMENT.md`.
+| Area | Before (`Azad Print Agent.exe` v1.0.2) | After (**Ankit Roy Print** v2.0.0) |
+|---|---|---|
+| **Branding & Data Dir** | `"Azad Print"`, `%LOCALAPPDATA%\AzadPrintAgent\`, `Azad Print Agent.lnk` | `"Ankit Roy Print"`, `%LOCALAPPDATA%\AnkitRoyPrintAgent\` with automatic migration of history, config & printed files |
+| **Secrets & Razorpay** | Plaintext `AGENT_TOKEN` & `RAZORPAY_KEY_SECRET` in `config.json` and exposed to WebView JS | `AGENT_TOKEN` encrypted via Windows DPAPI (`dpapi:...`); `RAZORPAY_KEY_SECRET` strictly server-side; zero secrets in JS bridge |
+| **Agent Desktop UI** | Remote `/agent_ui.html` executed inside privileged `AppBridge` (`os.startfile`) | Bundled local UI (`agent/ui/`) + canonical `DAILY_PRINTS_DIR` path confinement + rotating `agent.log` + **Copy Diagnostics** button |
+| **Sync & Idempotency** | Fixed `3s` polling, no timeouts on `update-status`, no PDF magic check, partial batch printing | WebSocket push + adaptive exponential backoff + jitter on heartbeat & downloads, `%PDF-` validation, WAL SQLite idempotency + sync retry queue |
+| **Print Options & Health** | Only page range, color/mono, copies; failed blindly on printer errors | `duplex` (`none`/`long`/`short`), `paperSize` (`A4`/`A3`/`Legal`/`Letter`/`A5`), `orientation`, B&W/Color/A3 routing, Win32 health check -> `ON_HOLD` |
+| **Auto-Update & Tray** | None (closing window stopped worker; external `api.qrserver.com` for QR) | Ed25519 signature + SHA-256 verified `/api/agent/version`, `pystray` system tray, offline local QR poster, Inno Setup + `Ankit_Roy_Print_Agent.zip` |
+| **Customer Payments & Tenancy** | Public `/api/register-shop`; unknown server pricing/tenant isolation | Invite-only admin onboarding, server-calculated pricing (`0..1000`, 2 decimals) + rate snapshots + audit log, **UPI QR/Deep Link/UTR** + Razorpay + Counter, strict `shop_id` isolation |
 
 ---
 
-## 2. Changed & Created Files
+## 2. Key Created & Modified Files
 
-- **Docs & Config:** `audit.md`, `architecture.md`, `implementation_plan.md`, `walkthrough.md`, `README.md`, `DEPLOYMENT.md`, `THIRD_PARTY_NOTICES.md`, `pyproject.toml`, `requirements-server.txt`, `requirements-agent.txt`, `.env.example`, `.gitignore`, `render.yaml`, `.github/workflows/ci.yml`
+- **Docs & Config:** `audit.md`, `architecture.md`, `implementation_plan.md`, `walkthrough.md`, `README.md`, `DEPLOYMENT.md`, `THIRD_PARTY_NOTICES.md`, `pyproject.toml`, `requirements-server.txt` (pinned), `requirements-agent.txt` (pinned), `.env.example`, `.gitignore`, `render.yaml`, `.github/workflows/ci.yml`
 - **Desktop Agent (`agent/`):** `__init__.py`, `__main__.py`, `paths.py`, `security.py`, `migrate.py`, `config.py`, `local_db.py`, `printer.py`, `qr_poster.py`, `sync_client.py`, `updater.py`, `tray.py`, `ui_host.py`, `ui/{index.html,styles.css,app.js}`, `assets/{SumatraPDF.exe,logo.ico,SUMATRAPDF_LICENSE.txt}`, `run_agent.py`, `AnkitRoyPrintAgent.spec`
 - **Cloud Server & Web (`server/`):** `__init__.py`, `config.py`, `db.py`, `security.py`, `app.py`, `services/{__init__.py,pricing.py,files.py,payments.py,reports.py,notifications.py,ws_hub.py}`, `routes/{__init__.py,auth.py,admin.py,shop.py,agent.py,public.py}`, `web/{index.html,dashboard.html,admin.html,setup-account.html,styles.css,common.js}`
-- **Installer & Scripts:** `installer/ankit_roy_print.iss`, `scripts/build_agent.ps1`, `scripts/backup_db.py`
-- **Tests (`tests/`):** `conftest.py`, `agent/{test_local_db_idempotency.py,test_printer.py,test_qr_and_updater.py,test_security_migration.py,test_sync_client.py,test_ui_bridge.py}`, `server/{helpers.py,test_admin_and_agent_api.py,test_auth_and_tenant_isolation.py,test_customer_upi_and_razorpay.py,test_live_e2e.py,test_pricing_and_snapshots.py,test_reports_and_ws.py}`
+- **Installer, Scripts & Tests:** `installer/ankit_roy_print.iss`, `scripts/build_agent.ps1`, `scripts/backup_db.py`, `tests/conftest.py`, `tests/agent/*` (6 test modules), `tests/server/*` (6 test modules)
 
 ---
 
 ## 3. Verification Results
 
 - **Linter (`ruff check agent server tests scripts`):** `All checks passed!` (`0` errors)
-- **Test Suite (`pytest -v`):** `24 passed` in `15.16s` covering DPAPI, legacy `AzadPrintAgent` migration, SQLite WAL idempotency, SumatraPDF CLI + `"Microsoft Print to PDF"` printer presence/health check, sync backoff/`ON_HOLD`/file validation, offline QR & SHA-256 updater, hardened `AppBridge`, invite-only onboarding, strict cross-tenant isolation, rate validation & price snapshot immutability, live Uvicorn + AgentSyncWorker UPI E2E flow with post-print auto-delete, Razorpay test-mode HMAC signature & webhook verification, Excel/CSV exports, SQLite backup, and WebSocket push.
+- **Automated Tests (`pytest -v`):** `26 passed` covering Windows DPAPI, `AzadPrintAgent` migration, SQLite WAL idempotency, SumatraPDF CLI flags + `"Microsoft Print to PDF"` health check, sync backoff/retry/`ON_HOLD`/file validation, Ed25519 + SHA-256 updater, hardened `AppBridge` & token-redacted diagnostics, invite-only onboarding, strict cross-tenant isolation, decimal rate validation & snapshot immutability, live Uvicorn + `AgentSyncWorker` UPI E2E flow with post-print auto-delete, Razorpay test-mode HMAC/webhook checks, Excel/CSV/PDF exports, SQLite online backup, and WebSocket push.
 - **Windows Packaging (`scripts/build_agent.ps1`):**
-  - Built `dist/Ankit Roy Print Agent.exe` (`SHA256: f89ec99f8ce290fd85a1aae36815200389f88b2b14b3b0cf395c85b1ba6327d7`)
-  - Built `dist/Ankit_Roy_Print_Agent.zip` (`SHA256: ff610386b2467fd7e4b010cd3cf60474e6c0f4725774a8056c71dfd392d3f20a`)
-  - Verified bundled `assets\SumatraPDF.exe`, `assets\logo.ico`, `assets\SUMATRAPDF_LICENSE.txt`, and `ui\{index.html,app.js,styles.css}` inside the exe CArchive TOC.
+  - Built `dist/Ankit Roy Print Agent.exe` (`SHA256: d97d6611ddd435978328b14ff16ddce0d7cfbf691e42301e48db158f1828c7db`)
+  - Built `dist/Ankit_Roy_Print_Agent.zip` (`SHA256: 2be1c5b8dc5acc1503e2bedcea61573614df6c3f9ea402a7dce2e62eda47ad58`)
+- **Live Localhost Browser Verification (`http://127.0.0.1:8000`):**
+  - **1280x800 Desktop:** Verified landing page, Hindi/English toggle, Shop `ARP-1001` upload of `sample_print.pdf` (3 pages -> `₹7.50` -> 2 copies -> `₹15.00`), UPI QR + `upi://pay` deep link + UTR submission (`ARP-112BFD`), and Shop Dashboard verification (`PAYMENT_PENDING` -> `VERIFIED` / `QUEUED`).
+  - **375x812 Mobile:** Verified `0` horizontal page overflow on both customer portal (`/?shop=ARP-1001`) and Shop Dashboard (`/dashboard.html`, with horizontal scroll contained inside `.table-scroll`), complete Hindi UI switch, accessible labels (`#statusFilter`, `#orderSearch`, `#repFrom`, `#repTo`), and `0` console/network errors.
+
+### Browser Screenshots
+
+**Desktop Shop Dashboard (1280x800):**
+![Desktop Shop Dashboard 1280x800](docs/screenshots/desktop_dashboard_1280.png)
+
+**Mobile Shop Dashboard in Hindi (375x812):**
+![Mobile Shop Dashboard Hindi 375x812](docs/screenshots/mobile_dashboard_375_hi.png)

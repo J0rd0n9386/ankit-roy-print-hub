@@ -43,11 +43,12 @@ header.nav {
   padding: 6px 11px; border-radius: 8px; cursor: pointer;
 }
 
-main.wrap { max-width: 1040px; margin: 0 auto; padding: 18px 14px 48px; }
+main.wrap { max-width: 1040px; width: 100%; margin: 0 auto; padding: 18px 14px 48px; overflow-x: hidden; }
 .card {
   background: var(--surface); border: 1px solid var(--border);
   border-radius: 14px; padding: 16px; margin-bottom: 16px;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  max-width: 100%; min-width: 0; overflow: hidden;
 }
 .hero {
   background: linear-gradient(135deg, #1c2b4a 0%, #2a3f6b 100%);
@@ -56,8 +57,10 @@ main.wrap { max-width: 1040px; margin: 0 auto; padding: 18px 14px 48px; }
 .hero h1 { margin: 0 0 8px; font-size: 26px; }
 .hero p { margin: 0 0 14px; color: #e2e8f0; }
 
-.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.grid-2 > *, .grid-4 > * { min-width: 0; }
+.table-scroll { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
 label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
 input, select {
@@ -76,6 +79,15 @@ button.primary, .btn.primary {
 button.primary:hover, .btn.primary:hover { background: var(--primary-hover); }
 button.sm { padding: 6px 10px; font-size: 12px; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;
+}
 
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .hidden { display: none !important; }

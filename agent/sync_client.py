@@ -109,6 +109,7 @@ class AgentSyncWorker:
         pdf_printer: Callable[..., tuple[bool, str]] = print_pdf,
         base_poll_interval: float = 8.0,
         max_backoff_interval: float = 60.0,
+        retry_base_delay: float = 0.5,
     ) -> None:
         self.paths = paths
         self.config = config
@@ -119,6 +120,7 @@ class AgentSyncWorker:
         self._print_pdf = pdf_printer
         self.base_poll_interval = base_poll_interval
         self.max_backoff_interval = max_backoff_interval
+        self.retry_base_delay = retry_base_delay
 
         self.is_running = False
         self.paused = False
@@ -278,6 +280,25 @@ class AgentSyncWorker:
             if ok:
                 self.db.clear_status_sync(item["order_id"])
 
+    def _request_with_retry(self, fn: Callable[[], Any], *, attempts: int = 3) -> Any:
+        """Execute an HTTP operation with bounded exponential backoff and jitter."""
+        last_exc: Exception | None = None
+        for attempt in range(attempts):
+            try:
+                resp = fn()
+                if getattr(resp, "status_code", 200) in {500, 502, 503, 504} and attempt < attempts - 1:
+                    delay = self.retry_base_delay * (2**attempt) + random.uniform(0.0, self.retry_base_delay)
+                    time.sleep(delay)
+                    continue
+                return resp
+            except Exception as exc:
+                last_exc = exc
+                if attempt < attempts - 1:
+                    delay = self.retry_base_delay * (2**attempt) + random.uniform(0.0, self.retry_base_delay)
+                    time.sleep(delay)
+        assert last_exc is not None
+        raise last_exc
+
     def _download_order_files(
         self,
         *,
@@ -300,7 +321,9 @@ class AgentSyncWorker:
                 else:
                     file_url = f"{server_url}/uploads/{quote(raw_name)}"
 
-                resp = self.http.get(file_url, headers=headers, stream=True, timeout=30)
+                resp = self._request_with_retry(
+                    lambda url=file_url: self.http.get(url, headers=headers, stream=True, timeout=30)
+                )
                 if resp.status_code != 200:
                     raise RuntimeError(f"Download HTTP {resp.status_code} for {raw_name}")
 
@@ -350,11 +373,14 @@ class AgentSyncWorker:
 
             headers = self._auth_headers(token)
             try:
-                hb = self.http.post(
-                    f"{server_url}/api/agent/heartbeat",
-                    headers=headers,
-                    json={"shopId": shop_id, "token": token, "machineId": self.machine_id},
-                    timeout=8,
+                hb = self._request_with_retry(
+                    lambda: self.http.post(
+                        f"{server_url}/api/agent/heartbeat",
+                        headers=headers,
+                        json={"shopId": shop_id, "token": token, "machineId": self.machine_id},
+                        timeout=8,
+                    ),
+                    attempts=2,
                 )
             except Exception as exc:
                 self._consecutive_failures += 1

@@ -125,3 +125,10 @@ def test_app_bridge_security_and_operations(tmp_path: Path) -> None:
     about = bridge.get_about_info()
     assert about["appName"] == "Ankit Roy Print"
     assert "GPLv3" in about["sumatraLicense"]
+
+    # Diagnostics redact raw tokens
+    (paths.logs_dir / "agent.log").write_text("2026-12-01 connected token=agt_LiveToken_CaseSensitive\n", encoding="utf-8")
+    diag = bridge.get_diagnostics()
+    assert diag["success"] is True
+    assert "agt_LiveToken_CaseSensitive" not in diag["diagnostics"]
+    assert "[REDACTED]" in diag["diagnostics"]

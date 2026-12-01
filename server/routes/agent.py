@@ -483,6 +483,7 @@ def agent_version(settings: ServerSettings = Depends(get_settings)) -> dict[str,
         "version": settings.agent_release_version,
         "downloadUrl": settings.agent_download_url,
         "sha256": settings.agent_sha256,
+        "signature": settings.agent_update_signature,
         "notes": "Ankit Roy Print Agent release",
     }
 
