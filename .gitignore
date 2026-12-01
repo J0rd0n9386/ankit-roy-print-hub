@@ -1,0 +1,31 @@
+# Python / Venv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+
+# Build / Packaging
+build/
+dist/
+*.spec.bak
+installer/output/
+
+# Local runtime state / uploads / DBs / secrets
+.env
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+server_data/
+logs/
+temp_downloads/
+daily_prints/
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
