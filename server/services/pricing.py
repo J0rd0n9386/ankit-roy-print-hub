@@ -144,6 +144,10 @@ def calculate_order_quote(
     billed_pages = count_billed_pages(total_document_pages, custom_pages)
 
     rate_bw = Decimal(str(shop["rate_bw"])).quantize(Decimal("0.01"))
+    if ((norm_color == "color" and not shop.get("allow_color", True))
+            or (norm_duplex != "simplex" and not shop.get("allow_duplex", True))
+            or (norm_paper in {"A3", "LEGAL"} and not shop.get("allow_" + norm_paper.lower(), True))):
+        raise HTTPException(status_code=400, detail="This shop does not offer the selected print option")
     rate_color = Decimal(str(shop["rate_color"])).quantize(Decimal("0.01"))
     duplex_disc = Decimal(str(shop.get("duplex_discount") or 0)).quantize(Decimal("0.01"))
     a3_mult = Decimal(str(shop.get("a3_multiplier") or 2.0)).quantize(Decimal("0.01"))

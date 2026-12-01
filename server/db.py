@@ -218,6 +218,10 @@ class ServerDatabase:
                 for row in conn.execute("PRAGMA table_info(shops)").fetchall()
             }
             for col_name, col_def in (
+                ("allow_color", "INTEGER NOT NULL DEFAULT 1"),
+                ("allow_duplex", "INTEGER NOT NULL DEFAULT 1"),
+                ("allow_a3", "INTEGER NOT NULL DEFAULT 1"),
+                ("allow_legal", "INTEGER NOT NULL DEFAULT 1"),
                 ("shop_slug", "TEXT NOT NULL DEFAULT ''"),
                 ("printer_name", "TEXT NOT NULL DEFAULT ''"),
                 ("printer_status", "TEXT NOT NULL DEFAULT 'UNKNOWN'"),

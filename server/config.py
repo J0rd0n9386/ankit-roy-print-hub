@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 @dataclass(frozen=True)
@@ -40,10 +41,25 @@ def load_settings() -> ServerSettings:
     ):
         raise RuntimeError("SECRET_KEY must be a strong 32+ char secret in production")
 
+    base_url = os.environ.get("BASE_URL", "http://127.0.0.1:8000").strip().rstrip("/")
+    if app_env == "production":
+        origin = urlsplit(base_url)
+        if (origin.scheme != "https" or not origin.hostname or origin.username or origin.password
+                or origin.path or origin.query or origin.fragment or origin.hostname in {"localhost", "127.0.0.1", "::1"}):
+            raise RuntimeError("BASE_URL must specify the production HTTPS origin")
+        required = ("ADMIN_MOBILE", "ADMIN_PASSWORD", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET")
+        for name in required:
+            if not os.environ.get(name, "").strip():
+                raise RuntimeError(f"{name} is required in production")
+        if os.environ["ADMIN_PASSWORD"] == "ChangeMeAdmin!123":
+            raise RuntimeError("Replace the example ADMIN_PASSWORD in production")
+        if not os.environ.get("RAZORPAY_KEY_ID", "").startswith("rzp_live_"):
+            raise RuntimeError("RAZORPAY_KEY_ID must be live in production")
+
     return ServerSettings(
-        app_name=os.environ.get("APP_NAME", "Ankit Roy Print"),
+        app_name=os.environ.get("APP_NAME", "Ankit Roy Print Hub"),
         app_env=app_env,
-        base_url=os.environ.get("BASE_URL", "http://127.0.0.1:8000").rstrip("/"),
+        base_url=base_url,
         database_path=Path(os.environ.get("DATABASE_PATH", "./server_data/ankit_roy_print.db")),
         upload_dir=Path(os.environ.get("UPLOAD_DIR", "./server_data/uploads")),
         secret_key=secret_key,

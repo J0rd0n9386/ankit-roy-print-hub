@@ -10,6 +10,11 @@ export type PrintStatus =
 export type PaymentMethod = "UPI" | "COUNTER" | "RAZORPAY";
 
 export interface PublicShop {
+  allowColor?: boolean;
+  allowDuplex?: boolean;
+  allowA3?: boolean;
+  allowLegal?: boolean;
+
   shopCode: string;
   shopSlug?: string;
   shopName: string;
@@ -108,6 +113,11 @@ export interface ShopOrder {
 }
 
 export interface ShopProfile {
+  allow_color?: number;
+  allow_duplex?: number;
+  allow_a3?: number;
+  allow_legal?: number;
+
   id: number;
   shop_code: string;
   shop_slug?: string;

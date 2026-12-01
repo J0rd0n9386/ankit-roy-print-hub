@@ -93,6 +93,10 @@ def get_public_shop(
     return {
         "success": True,
         "shop": {
+            "allowColor": bool(shop["allow_color"]),
+            "allowDuplex": bool(shop["allow_duplex"]),
+            "allowA3": bool(shop["allow_a3"]),
+            "allowLegal": bool(shop["allow_legal"]),
             "shopCode": shop["shop_code"],
             "shopSlug": shop.get("shop_slug") or shop["shop_code"].lower(),
             "shopName": shop["shop_name"],
@@ -226,6 +230,14 @@ async def create_customer_order(
 ) -> dict[str, object]:
     """Create a print order with immutable price snapshot and payment instructions."""
     shop = _load_active_shop(db, shop_code)
+    if settings.app_env == "production":
+        try:
+            seen = datetime.fromisoformat(shop["agent_last_seen"])
+            age = (datetime.now(UTC) - seen).total_seconds()
+        except (TypeError, ValueError):
+            age = float("inf")
+        if not 0 <= age <= 120:
+            raise HTTPException(status_code=503, detail="Shop agent is offline. Try again later.")
     files = _decode_upload_tokens(body.uploadTokens, shop["id"], settings.secret_key)
     total_pages = sum(int(f["page_count"]) for f in files)
 
@@ -404,14 +416,17 @@ async def verify_customer_razorpay(
         ).fetchone()
         if not order or order["rzp_order_id"] != body.rzpOrderId:
             raise HTTPException(status_code=404, detail="Razorpay order mismatch")
-        conn.execute(
+        updated = conn.execute(
             """
             UPDATE orders
             SET payment_status = 'PAID', rzp_payment_id = ?, print_status = 'QUEUED', updated_at = ?
-            WHERE id = ?
+            WHERE id = ? AND print_status = 'PAYMENT_PENDING'
             """,
             (body.paymentId, utc_now_iso(), order["id"]),
         )
+        if updated.rowcount == 0:
+            current = conn.execute("SELECT print_status FROM orders WHERE id=?", (order["id"],)).fetchone()
+            return {"success": True, "orderCode": order["order_code"], "printStatus": current["print_status"]}
     from server.app import ws_hub_ref
 
     hub = ws_hub_ref()

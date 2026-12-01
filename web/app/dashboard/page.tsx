@@ -105,6 +105,7 @@ export default function ShopDashboardPage() {
   const [searchQuery, setSearchQuery] = useState("");
 
   // Settings form
+  const [options, setOptions] = useState({allowColor: true, allowDuplex: true, allowA3: true, allowLegal: true});
   const [rateBw, setRateBw] = useState("5");
   const [rateColor, setRateColor] = useState("10");
   const [duplexDiscount, setDuplexDiscount] = useState("0");
@@ -200,6 +201,7 @@ export default function ShopDashboardPage() {
           setDaysUntilExpiry(null);
         }
         setRateAudits(me.rateAuditLogs ?? []);
+        setOptions({allowColor: me.shop.allow_color !== 0, allowDuplex: me.shop.allow_duplex !== 0, allowA3: me.shop.allow_a3 !== 0, allowLegal: me.shop.allow_legal !== 0});
         setRateBw(String(me.shop.rate_bw));
         setRateColor(String(me.shop.rate_color));
         setDuplexDiscount(String(me.shop.duplex_discount ?? 0));
@@ -324,6 +326,7 @@ export default function ShopDashboardPage() {
         token,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          ...options,
           rateBw: Number(rateBw),
           rateColor: Number(rateColor),
           duplexDiscount: Number(duplexDiscount),
@@ -923,6 +926,12 @@ export default function ShopDashboardPage() {
                   </Alert>
                 ) : (
                   <form onSubmit={handleSaveSettings} className="space-y-3.5">
+                    <fieldset className="flex flex-wrap gap-4">
+                      <legend>Print options available at your shop</legend>
+                      {([["allowColor","Colour"],["allowDuplex","Double-sided"],["allowA3","A3"],["allowLegal","Legal"]] as const).map(([key,label]) => (
+                        <label key={key}><input type="checkbox" checked={options[key]} onChange={e => setOptions({...options,[key]:e.target.checked})} /> {label}</label>
+                      ))}
+                    </fieldset>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
                         <Label htmlFor="set-rate-bw">B&W Rate (₹/pg)</Label>
@@ -954,7 +963,7 @@ export default function ShopDashboardPage() {
                       </div>
                       <div className="space-y-1">
                         <Label htmlFor="set-duplex-disc">
-                          Duplex Discount (%)
+                          Duplex Discount (₹/page)
                         </Label>
                         <Input
                           id="set-duplex-disc"

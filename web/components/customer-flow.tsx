@@ -656,15 +656,15 @@ function HomeClientInner({
                       <Badge className="bg-indigo-600 text-white">
                         B&W {formatINR(shop.rateBw)}/pg
                       </Badge>
-                      <Badge
+                      {shop.allowColor !== false && <Badge
                         variant="secondary"
                         className="border border-slate-200 bg-white text-slate-800"
                       >
                         Color {formatINR(shop.rateColor)}/pg
-                      </Badge>
-                      {shop.duplexDiscount > 0 && (
+                      </Badge>}
+                      {shop.allowDuplex !== false && shop.duplexDiscount > 0 && (
                         <Badge variant="outline">
-                          Duplex -{shop.duplexDiscount}%
+                          Duplex −{formatINR(shop.duplexDiscount)}/pg
                         </Badge>
                       )}
                       {shop.upiEnabled && (
@@ -774,9 +774,9 @@ function HomeClientInner({
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="bw">{t("colorBw")}</SelectItem>
-                            <SelectItem value="color">
+                            {shop?.allowColor !== false && (<SelectItem value="color">
                               {t("colorColor")}
-                            </SelectItem>
+                            </SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
@@ -802,12 +802,12 @@ function HomeClientInner({
                             <SelectItem value="none">
                               {t("duplexNone")}
                             </SelectItem>
-                            <SelectItem value="long">
+                            {shop?.allowDuplex !== false && (<SelectItem value="long">
                               {t("duplexLong")}
-                            </SelectItem>
-                            <SelectItem value="short">
+                            </SelectItem>)}
+                            {shop?.allowDuplex !== false && (<SelectItem value="short">
                               {t("duplexShort")}
-                            </SelectItem>
+                            </SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
@@ -829,8 +829,8 @@ function HomeClientInner({
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="A4">A4</SelectItem>
-                            <SelectItem value="A3">A3</SelectItem>
-                            <SelectItem value="Legal">Legal</SelectItem>
+                            {shop?.allowA3 !== false && (<SelectItem value="A3">A3</SelectItem>)}
+                            {shop?.allowLegal !== false && (<SelectItem value="Legal">Legal</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>

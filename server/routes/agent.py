@@ -484,18 +484,18 @@ async def razorpay_webhook(
                 _apply_subscription_renewal(db, rzp_order_id, rzp_payment_id)
             elif cust_order:
                 with db.connect() as conn:
-                    conn.execute(
+                    updated = conn.execute(
                         """
                         UPDATE orders
                         SET payment_status = 'PAID', rzp_payment_id = ?, print_status = 'QUEUED', updated_at = ?
-                        WHERE id = ?
+                        WHERE id = ? AND print_status = 'PAYMENT_PENDING'
                         """,
                         (rzp_payment_id, utc_now_iso(), cust_order["id"]),
                     )
                 from server.app import ws_hub_ref
 
                 hub = ws_hub_ref()
-                if hub is not None:
+                if updated.rowcount and hub is not None:
                     await hub.broadcast_shop(
                         cust_order["shop_id"], "NEW_JOB", {"orderCode": cust_order["order_code"]}
                     )

@@ -31,6 +31,10 @@ router = APIRouter(prefix="/api/shop", tags=["shop"])
 
 
 class ShopSettingsUpdateRequest(BaseModel):
+    allowColor: bool | None = None
+    allowDuplex: bool | None = None
+    allowA3: bool | None = None
+    allowLegal: bool | None = None
     rateBw: float
     rateColor: float
     duplexDiscount: float = 0.0
@@ -131,10 +135,11 @@ async def update_shop_settings(
             """
             UPDATE shops
             SET rate_bw = ?, rate_color = ?, duplex_discount = ?, a3_multiplier = ?,
+                allow_color = COALESCE(?, allow_color), allow_duplex = COALESCE(?, allow_duplex), allow_a3 = COALESCE(?, allow_a3), allow_legal = COALESCE(?, allow_legal),
                 upi_id = ?, upi_display_name = ?, updated_at = ?
             WHERE id = ?
             """,
-            (new_bw, new_color, new_duplex, new_a3, new_upi, new_upi_name or shop["shop_name"], now, shop_id),
+            (new_bw, new_color, new_duplex, new_a3, body.allowColor, body.allowDuplex, body.allowA3, body.allowLegal, new_upi, new_upi_name or shop["shop_name"], now, shop_id),
         )
         conn.execute(
             """

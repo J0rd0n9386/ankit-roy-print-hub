@@ -119,3 +119,20 @@ def test_rate_validation_audit_and_immutable_order_snapshot(client: TestClient) 
     orders = client.get("/api/shop/orders", headers=headers).json()["orders"]
     assert orders[0]["rate_bw_snapshot"] == 3.5
     assert orders[0]["calculated_amount"] == 24.0
+
+def test_owner_controls_public_print_options(client: TestClient) -> None:
+    shop = create_onboarded_shop(client, admin_login(client), shop_name="Option Cafe", mobile="9444411223")
+    public = f"/api/public/shops/{shop['shopCode']}"
+    headers = {"Authorization": f"Bearer {shop['shopSessionToken']}"}
+    saved = client.put("/api/shop/settings", headers=headers, json={
+        "rateBw": 3, "rateColor": 11, "allowColor": False, "allowDuplex": False,
+        "allowA3": False, "allowLegal": False,
+    })
+    assert saved.status_code == 200
+    offered = client.get(public).json()["shop"]
+    assert offered["allowColor"] is False and offered["rateBw"] == 3
+    quote = client.post(public + "/quote", files={"files": ("one.pdf", make_pdf_bytes(), "application/pdf")})
+    assert quote.status_code == 200
+    tokens = quote.json()["uploadTokens"]
+    for option in ({"colorMode": "color"}, {"duplexMode": "long"}, {"paperSize": "A3"}, {"paperSize": "Legal"}):
+        assert client.post(public + "/reprice", json={"uploadTokens": tokens, **option}).status_code == 400
