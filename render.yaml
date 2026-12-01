@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: ankit-roy-print
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements-server.txt
+    startCommand: uvicorn server.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /var/data/ankit_roy_print.db
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: ADMIN_MOBILE
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+    disk:
+      name: ankit-roy-print-data
+      mountPath: /var/data
+      sizeGB: 5
