@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -15,6 +16,26 @@ _HASHER = PasswordHasher()
 
 def utc_now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def slugify_shop_name(name: str, fallback: str = "") -> str:
+    cleaned = re.sub(r"[^a-z0-9]+", "-", (name or "").strip().lower()).strip("-")
+    if not cleaned:
+        cleaned = re.sub(r"[^a-z0-9]+", "-", (fallback or "shop").strip().lower()).strip("-")
+    return cleaned[:48] or "shop"
+
+
+def generate_unique_shop_slug(conn: sqlite3.Connection, shop_name: str, shop_code: str) -> str:
+    base = slugify_shop_name(shop_name, fallback=shop_code)
+    candidate = base
+    suffix = 2
+    while conn.execute(
+        "SELECT id FROM shops WHERE LOWER(shop_slug) = LOWER(?)",
+        (candidate,),
+    ).fetchone():
+        candidate = f"{base[:42]}-{suffix}"
+        suffix += 1
+    return candidate
 
 
 class ServerDatabase:
@@ -49,6 +70,7 @@ class ServerDatabase:
                 CREATE TABLE IF NOT EXISTS shops (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     shop_code TEXT NOT NULL UNIQUE,
+                    shop_slug TEXT NOT NULL DEFAULT '',
                     shop_name TEXT NOT NULL,
                     owner_name TEXT NOT NULL,
                     mobile TEXT NOT NULL UNIQUE,
@@ -63,6 +85,10 @@ class ServerDatabase:
                     upi_display_name TEXT NOT NULL DEFAULT '',
                     agent_token_hash TEXT NOT NULL,
                     machine_id TEXT NOT NULL DEFAULT '',
+                    printer_name TEXT NOT NULL DEFAULT '',
+                    printer_status TEXT NOT NULL DEFAULT 'UNKNOWN',
+                    printer_message TEXT NOT NULL DEFAULT '',
+                    agent_last_seen TEXT NOT NULL DEFAULT '',
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
@@ -187,6 +213,28 @@ class ServerDatabase:
                 CREATE INDEX IF NOT EXISTS idx_rate_audit_shop ON rate_audit_logs(shop_id, changed_at);
                 """
             )
+            existing_cols = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(shops)").fetchall()
+            }
+            for col_name, col_def in (
+                ("shop_slug", "TEXT NOT NULL DEFAULT ''"),
+                ("printer_name", "TEXT NOT NULL DEFAULT ''"),
+                ("printer_status", "TEXT NOT NULL DEFAULT 'UNKNOWN'"),
+                ("printer_message", "TEXT NOT NULL DEFAULT ''"),
+                ("agent_last_seen", "TEXT NOT NULL DEFAULT ''"),
+            ):
+                if col_name not in existing_cols:
+                    conn.execute(f"ALTER TABLE shops ADD COLUMN {col_name} {col_def}")
+            conn.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_shops_slug ON shops(shop_slug) WHERE shop_slug != ''"
+            )
+            missing_slugs = conn.execute(
+                "SELECT id, shop_name, shop_code FROM shops WHERE shop_slug = ''"
+            ).fetchall()
+            for row in missing_slugs:
+                slug = generate_unique_shop_slug(conn, row["shop_name"], row["shop_code"])
+                conn.execute("UPDATE shops SET shop_slug = ? WHERE id = ?", (slug, row["id"]))
 
     def seed_defaults(self, *, admin_mobile: str, admin_password: str, admin_name: str) -> None:
         now = utc_now_iso()

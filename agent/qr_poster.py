@@ -112,6 +112,7 @@ def generate_qr_poster_pdf(
     shop_id: str,
     shop_name: str,
     upi_id: str = "",
+    shop_slug: str = "",
     output_dir: Path | None = None,
     open_output: bool = True,
 ) -> dict[str, object]:
@@ -127,7 +128,8 @@ def generate_qr_poster_pdf(
     pdf_path = target_dir / f"{safe_shop}_QR_Poster.pdf"
     poster_html_path = paths.data_dir / "qr_poster.html"
 
-    shop_url = f"{server_url.rstrip('/')}/?shop={clean_sid}"
+    slug_or_id = (shop_slug or "").strip() or clean_sid
+    shop_url = f"{server_url.rstrip('/')}/p/{slug_or_id}"
     html_content = build_poster_html(
         shop_name=shop_name or "Ankit Roy Print Shop",
         shop_id=clean_sid,

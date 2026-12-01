@@ -73,8 +73,36 @@ def test_upi_order_flow_signed_download_and_auto_delete(client: TestClient) -> N
     )
     assert utr_resp.status_code == 200
 
-    # Shopkeeper verifies UPI payment in dashboard -> order becomes QUEUED
+    # Payment NOT yet verified on server -> agent must NOT receive or print unpaid order
+    agent_headers = {"x-agent-token": str(shop["agentToken"]), "x-machine-id": "PC-UPI-1"}
+    hb = client.post(
+        "/api/agent/heartbeat",
+        headers=agent_headers,
+        json={
+            "shopId": shop["shopCode"],
+            "machineId": "PC-UPI-1",
+            "printerName": "Canon G3010",
+            "printerStatus": "READY",
+            "printerMessage": "Printer online",
+        },
+    )
+    assert hb.status_code == 200
+    assert (
+        client.get(f"/api/agent/pending-jobs?shopId={shop['shopCode']}", headers=agent_headers).json()
+        == []
+    )
+
+    # Shopkeeper sees printer telemetry, /p/<slug> lookup, & QR poster in own dashboard
     shop_headers = {"Authorization": f"Bearer {shop['shopSessionToken']}"}
+    me = client.get("/api/shop/me", headers=shop_headers).json()["shop"]
+    assert me["printer_name"] == "Canon G3010"
+    assert me["printer_status"] == "READY"
+    qr_poster = client.get("/api/shop/qr-poster", headers=shop_headers).json()
+    assert qr_poster["printUrl"].endswith(f"/p/{me['shop_slug']}")
+    assert qr_poster["qrDataUrl"].startswith("data:image/png;base64,")
+    assert client.get(f"/api/public/shops/{me['shop_slug']}").status_code == 200
+
+    # Shopkeeper verifies UPI payment in dashboard -> order becomes QUEUED
     orders = client.get("/api/shop/orders", headers=shop_headers).json()["orders"]
     assert orders[0]["upi_utr"] == "412345678901"
     order_id = orders[0]["id"]
@@ -82,15 +110,7 @@ def test_upi_order_flow_signed_download_and_auto_delete(client: TestClient) -> N
     conf = client.post(f"/api/shop/orders/{order_id}/confirm-payment", headers=shop_headers)
     assert conf.status_code == 200
 
-    # Agent fetches pending jobs and downloads both PDFs via signed URLs
-    agent_headers = {"x-agent-token": str(shop["agentToken"]), "x-machine-id": "PC-UPI-1"}
-    hb = client.post(
-        "/api/agent/heartbeat",
-        headers=agent_headers,
-        json={"shopId": shop["shopCode"], "machineId": "PC-UPI-1"},
-    )
-    assert hb.status_code == 200
-
+    # Now agent fetches the verified job and downloads both PDFs via signed URLs
     jobs = client.get(f"/api/agent/pending-jobs?shopId={shop['shopCode']}", headers=agent_headers).json()
     assert len(jobs) == 1
     assert len(jobs[0]["files"]) == 2

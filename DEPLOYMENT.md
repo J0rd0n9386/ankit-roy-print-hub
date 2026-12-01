@@ -9,7 +9,7 @@ Copy `.env.example` to `.env` (never commit `.env`) and configure:
 - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`: Server-side only (use `rzp_test_*` in staging)
 
 ## 2. Render Cloud Deployment
-- `render.yaml` provisions a paid Starter web service with a persistent disk at `/var/data` so SQLite WAL DB and staged uploads survive restarts.
+- `render.yaml` builds both the Python backend and Next.js static export (`web/out/`) via `pip install -r requirements-server.txt && cd web && npm ci && npm run build`, and provisions a persistent disk at `/var/data` so SQLite WAL DB and staged uploads survive restarts.
 - Health probes: `/healthz` (liveness) and `/readyz` (DB connectivity).
 - Configure Razorpay webhook URL in Razorpay Dashboard -> Webhooks pointing to `https://<your-domain>/api/razorpay/webhook` with events `payment.captured` and `order.paid`.
 

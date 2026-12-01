@@ -36,6 +36,9 @@ class HeartbeatRequest(BaseModel):
     shopId: str
     token: str = ""
     machineId: str = ""
+    printerName: str = ""
+    printerStatus: str = ""
+    printerMessage: str = ""
 
 
 class UpdateStatusRequest(BaseModel):
@@ -91,9 +94,29 @@ def agent_heartbeat(
     tok = x_agent_token or body.token
     mach = x_machine_id or body.machineId
     shop = authenticate_agent(db=db, shop_code=body.shopId, token=tok, machine_id=mach)
+    now = utc_now_iso()
+    p_name = body.printerName.strip()[:120]
+    p_status = body.printerStatus.strip().upper()[:32]
+    p_msg = body.printerMessage.strip()[:240]
+    with db.connect() as conn:
+        if p_status or p_name:
+            conn.execute(
+                """
+                UPDATE shops
+                SET agent_last_seen = ?, printer_name = ?, printer_status = ?, printer_message = ?
+                WHERE id = ?
+                """,
+                (now, p_name or shop.get("printer_name", ""), p_status or "UNKNOWN", p_msg, shop["id"]),
+            )
+        else:
+            conn.execute(
+                "UPDATE shops SET agent_last_seen = ? WHERE id = ?",
+                (now, shop["id"]),
+            )
     return {
         "success": True,
         "shopId": shop["shop_code"],
+        "shopSlug": shop.get("shop_slug") or shop["shop_code"].lower(),
         "shopName": shop["shop_name"],
         "phone": shop["mobile"],
         "rateBw": shop["rate_bw"],
@@ -131,7 +154,9 @@ def agent_pending_jobs(
         rows = conn.execute(
             """
             SELECT * FROM orders
-            WHERE shop_id = ? AND print_status IN ('QUEUED', 'PAYMENT_PENDING')
+            WHERE shop_id = ?
+              AND print_status = 'QUEUED'
+              AND payment_status IN ('VERIFIED', 'PAID')
             ORDER BY id ASC LIMIT 50
             """,
             (shop["id"],),

@@ -43,7 +43,9 @@ def test_qr_poster_is_offline_escaped_and_rebranded(tmp_path: Path) -> None:
             open_output=False,
         )
     assert res["success"] is True
-    assert (paths.data_dir / "qr_poster.html").is_file()
+    poster_html = paths.data_dir / "qr_poster.html"
+    assert poster_html.is_file()
+    assert "https://print.ankitroy.in/p/ARP-1001" in poster_html.read_text(encoding="utf-8")
 
 
 def test_updater_verifies_sha256_and_rejects_mismatch(tmp_path: Path) -> None:

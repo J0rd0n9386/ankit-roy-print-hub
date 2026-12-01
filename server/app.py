@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -60,6 +61,13 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
             task.cancel()
 
     app = FastAPI(title="Ankit Roy Print Cloud SaaS", version="2.0.0", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://127.0.0.1:3000", "http://localhost:3000"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     app.state.settings = cfg
     app.state.db = db
     app.state.ws_hub = hub
@@ -80,13 +88,52 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
             conn.execute("SELECT 1").fetchone()
         return {"status": "ready"}
 
-    web_dir = Path(__file__).resolve().parent / "web"
+    next_out_dir = Path(__file__).resolve().parent.parent / "web" / "out"
+    legacy_web_dir = Path(__file__).resolve().parent / "web"
+    use_next = (next_out_dir / "index.html").is_file()
+    static_root = next_out_dir if use_next else legacy_web_dir
 
-    @app.get("/")
+    def _register_page_aliases(slug: str, target_file: Path) -> None:
+        @app.api_route(f"/{slug}", methods=["GET", "HEAD"], include_in_schema=False)
+        @app.api_route(f"/{slug}/", methods=["GET", "HEAD"], include_in_schema=False)
+        @app.api_route(f"/{slug}.html", methods=["GET", "HEAD"], include_in_schema=False)
+        def _serve_page() -> FileResponse:
+            return FileResponse(target_file)
+
+        if use_next:
+            @app.api_route(
+                f"/{slug}/__next.{slug}.__PAGE__.txt",
+                methods=["GET", "HEAD"],
+                include_in_schema=False,
+            )
+            def _serve_rsc_leaf() -> FileResponse:
+                candidate = next_out_dir / slug / f"__next.{slug}" / "__PAGE__.txt"
+                if candidate.is_file():
+                    return FileResponse(candidate, media_type="text/plain; charset=utf-8")
+                return FileResponse(next_out_dir / slug / "index.txt", media_type="text/plain; charset=utf-8")
+
+    for page_slug in ("dashboard", "admin", "setup-account", "p"):
+        page_file = (
+            next_out_dir / page_slug / "index.html"
+            if use_next
+            else legacy_web_dir / (
+                "index.html" if page_slug == "p" else f"{page_slug}.html"
+            )
+        )
+        _register_page_aliases(page_slug, page_file)
+
+    p_target = next_out_dir / "p" / "index.html" if use_next else legacy_web_dir / "index.html"
+
+    @app.api_route("/p/{shop_slug}", methods=["GET", "HEAD"], include_in_schema=False)
+    @app.api_route("/p/{shop_slug}/", methods=["GET", "HEAD"], include_in_schema=False)
+    def serve_public_shop_qr_page(shop_slug: str) -> FileResponse:
+        return FileResponse(p_target)
+
+    @app.api_route("/", methods=["GET", "HEAD"])
     def root_page() -> FileResponse:
-        return FileResponse(web_dir / "index.html")
+        return FileResponse(static_root / "index.html")
 
-    app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")
+    app.mount("/", StaticFiles(directory=str(static_root), html=True), name="web")
     return app
 
 

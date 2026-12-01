@@ -23,7 +23,7 @@ def test_reports_excel_csv_backup_and_websocket_push(client: TestClient, tmp_pat
     shop_headers = {"Authorization": f"Bearer {shop['shopSessionToken']}"}
     agent_headers = {"x-agent-token": str(shop["agentToken"]), "x-machine-id": "PC-WS-1"}
 
-    # Connect WebSocket first and verify NEW_JOB push on counter order creation
+    # Connect WebSocket first and verify NEW_JOB push fires only AFTER server payment verification
     with client.websocket_connect(
         f"/ws/agent?shopId={shop['shopCode']}",
         headers=agent_headers,
@@ -42,13 +42,20 @@ def test_reports_excel_csv_backup_and_websocket_push(client: TestClient, tmp_pat
                 "colorMode": "bw",
             },
         ).json()
+        assert (
+            client.get(
+                f"/api/agent/pending-jobs?shopId={shop['shopCode']}",
+                headers=agent_headers,
+            ).json()
+            == []
+        )
+        oid = client.get("/api/shop/orders", headers=shop_headers).json()["orders"][0]["id"]
+        client.post(f"/api/shop/orders/{oid}/confirm-payment", headers=shop_headers)
         event = ws.receive_json()
         assert event["type"] == "NEW_JOB"
         assert event["data"]["orderCode"] == order_resp["orderCode"]
 
-    # Confirm payment + mark completed
-    oid = client.get("/api/shop/orders", headers=shop_headers).json()["orders"][0]["id"]
-    client.post(f"/api/shop/orders/{oid}/confirm-payment", headers=shop_headers)
+    # Mark completed
     client.post(
         "/api/agent/update-status",
         headers=agent_headers,

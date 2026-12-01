@@ -284,6 +284,7 @@ class AppBridge:
             shop_id=str(self.config.get("SHOP_ID", "")),
             shop_name=self.worker.shop_name or str(self.config.get("SHOP_NAME", "")),
             upi_id=str(self.config.get("UPI_ID", "")),
+            shop_slug=str(self.config.get("SHOP_SLUG", "")),
         )
 
     def direct_print_qr_poster(self) -> dict[str, Any]:
@@ -293,6 +294,7 @@ class AppBridge:
             shop_id=str(self.config.get("SHOP_ID", "")),
             shop_name=self.worker.shop_name or str(self.config.get("SHOP_NAME", "")),
             upi_id=str(self.config.get("UPI_ID", "")),
+            shop_slug=str(self.config.get("SHOP_SLUG", "")),
             open_output=False,
         )
         if not res.get("success"):

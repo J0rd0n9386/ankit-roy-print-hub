@@ -18,6 +18,17 @@ from server.config import ServerSettings
 _UTR_RE = re.compile(r"^[A-Za-z0-9]{6,35}$")
 
 
+def encode_qr_data_url(payload: str, *, box_size: int = 10) -> str:
+    """Encode any string payload into an offline base64 PNG data URI."""
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=box_size, border=2)
+    qr.add_data(payload)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="#1C2B4A", back_color="#FFFFFF")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
 def build_upi_intent_and_qr(
     *,
     upi_id: str,
@@ -35,14 +46,7 @@ def build_upi_intent_and_qr(
     tn = quote(f"Ankit Roy Print {order_code}")
     amt = f"{amount:.2f}"
     upi_uri = f"upi://pay?pa={quote(clean_vpa)}&pn={pn}&am={amt}&tr={tr}&tn={tn}&cu=INR"
-
-    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=2)
-    qr.add_data(upi_uri)
-    qr.make(fit=True)
-    img = qr.make_image(fill_color="#1C2B4A", back_color="#FFFFFF")
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    qr_data_url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    qr_data_url = encode_qr_data_url(upi_uri, box_size=10)
     return {"upiUri": upi_uri, "upiId": clean_vpa, "qrDataUrl": qr_data_url, "amount": amt}
 
 

@@ -373,11 +373,33 @@ class AgentSyncWorker:
 
             headers = self._auth_headers(token)
             try:
+                p_health = self._check_printer(str(self.config.get("SELECTED_PRINTER", "")))
+                p_name = p_health.name
+                if p_health.is_ready:
+                    p_status = "READY"
+                elif "paper" in (p_health.reason or "").lower():
+                    p_status = "PAPER_OUT"
+                elif p_health.work_offline:
+                    p_status = "OFFLINE"
+                else:
+                    p_status = "ON_HOLD"
+                p_msg = p_health.reason
+            except Exception:
+                p_name, p_status, p_msg = "", "UNKNOWN", ""
+
+            try:
                 hb = self._request_with_retry(
                     lambda: self.http.post(
                         f"{server_url}/api/agent/heartbeat",
                         headers=headers,
-                        json={"shopId": shop_id, "token": token, "machineId": self.machine_id},
+                        json={
+                            "shopId": shop_id,
+                            "token": token,
+                            "machineId": self.machine_id,
+                            "printerName": p_name,
+                            "printerStatus": p_status,
+                            "printerMessage": p_msg,
+                        },
                         timeout=8,
                     ),
                     attempts=2,
@@ -393,6 +415,8 @@ class AgentSyncWorker:
                 hb_data = hb.json()
                 self.expiry_date = str(hb_data.get("expiresAt") or "")
                 cfg_updates: dict[str, Any] = {}
+                if hb_data.get("shopSlug"):
+                    cfg_updates["SHOP_SLUG"] = str(hb_data["shopSlug"])
                 if hb_data.get("shopName"):
                     self.shop_name = str(hb_data["shopName"])
                     cfg_updates["SHOP_NAME"] = self.shop_name

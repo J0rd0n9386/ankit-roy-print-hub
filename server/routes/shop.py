@@ -18,6 +18,7 @@ from server.security import (
 )
 from server.services.files import delete_order_files
 from server.services.notifications import dispatch_notification
+from server.services.payments import encode_qr_data_url
 from server.services.pricing import validate_rate_decimal, validate_upi_id
 from server.services.reports import (
     get_shop_report_data,
@@ -76,6 +77,31 @@ def shop_dashboard_profile(
         "shop": shop_dict,
         "rateAuditLogs": [dict(a) for a in audits],
         "subscriptionPayments": [dict(p) for p in subs],
+    }
+
+
+@router.get("/qr-poster")
+def shop_qr_poster_data(
+    user: dict = Depends(require_shop_member),
+    db: ServerDatabase = Depends(get_db),
+    settings: ServerSettings = Depends(get_settings),
+) -> dict[str, object]:
+    """Return printable /p/<shop-slug> URL and embedded QR PNG for the shopkeeper dashboard."""
+    shop_id = int(user["shop_id"])
+    with db.connect() as conn:
+        shop = conn.execute("SELECT * FROM shops WHERE id = ?", (shop_id,)).fetchone()
+        if not shop:
+            raise HTTPException(status_code=404, detail="Shop not found")
+    slug = (shop["shop_slug"] or shop["shop_code"]).strip()
+    print_url = f"{settings.base_url}/p/{slug}"
+    return {
+        "success": True,
+        "shopCode": shop["shop_code"],
+        "shopSlug": slug,
+        "shopName": shop["shop_name"],
+        "upiId": shop["upi_id"],
+        "printUrl": print_url,
+        "qrDataUrl": encode_qr_data_url(print_url, box_size=12),
     }
 
 

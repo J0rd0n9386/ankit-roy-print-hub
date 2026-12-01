@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from server.config import ServerSettings
-from server.db import ServerDatabase, utc_now_iso
+from server.db import ServerDatabase, generate_unique_shop_slug, utc_now_iso
 from server.security import (
     generate_opaque_token,
     get_db,
@@ -157,16 +157,18 @@ def create_shop(
             raise HTTPException(status_code=409, detail="A user with this mobile already exists")
 
         shop_code = _next_shop_code(conn)
+        shop_slug = generate_unique_shop_slug(conn, shop_name, shop_code)
         cur = conn.execute(
             """
             INSERT INTO shops (
-                shop_code, shop_name, owner_name, mobile, city, status, expires_at,
+                shop_code, shop_slug, shop_name, owner_name, mobile, city, status, expires_at,
                 rate_bw, rate_color, upi_id, upi_display_name, agent_token_hash, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, 'ACTIVE', ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 shop_code,
+                shop_slug,
                 shop_name,
                 owner_name,
                 mobile,
@@ -202,6 +204,7 @@ def create_shop(
         "shop": {
             "id": shop_id,
             "shopCode": shop_code,
+            "shopSlug": shop_slug,
             "shopName": shop_name,
             "ownerName": owner_name,
             "mobile": mobile,
@@ -210,7 +213,8 @@ def create_shop(
         },
         "agentToken": raw_agent_token,
         "inviteToken": raw_invite_token,
-        "setupLink": f"{settings.base_url}/setup-account.html?token={raw_invite_token}",
+        "setupLink": f"{settings.base_url}/setup-account/?token={raw_invite_token}",
+        "customerUrl": f"{settings.base_url}/p/{shop_slug}",
     }
 
 
@@ -249,7 +253,7 @@ def reissue_invite(
         "success": True,
         "shopCode": shop["shop_code"],
         "inviteToken": raw_invite,
-        "setupLink": f"{settings.base_url}/setup-account.html?token={raw_invite}",
+        "setupLink": f"{settings.base_url}/setup-account/?token={raw_invite}",
     }
     if new_agent_token:
         res["agentToken"] = new_agent_token

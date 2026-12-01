@@ -59,10 +59,11 @@ class VerifyCustomerRazorpayRequest(BaseModel):
 
 
 def _load_active_shop(db: ServerDatabase, shop_code: str) -> dict[str, Any]:
+    clean = shop_code.strip()
     with db.connect() as conn:
         row = conn.execute(
-            "SELECT * FROM shops WHERE shop_code = ?",
-            (shop_code.strip().upper(),),
+            "SELECT * FROM shops WHERE UPPER(shop_code) = UPPER(?) OR LOWER(shop_slug) = LOWER(?)",
+            (clean, clean),
         ).fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Shop not found")
@@ -93,6 +94,7 @@ def get_public_shop(
         "success": True,
         "shop": {
             "shopCode": shop["shop_code"],
+            "shopSlug": shop.get("shop_slug") or shop["shop_code"].lower(),
             "shopName": shop["shop_name"],
             "city": shop["city"],
             "rateBw": shop["rate_bw"],
@@ -335,12 +337,6 @@ async def create_customer_order(
         )
     elif method == "RAZORPAY" and rzp_payload:
         res["razorpay"] = rzp_payload
-    elif method == "COUNTER":
-        from server.app import ws_hub_ref
-
-        hub = ws_hub_ref()
-        if hub is not None:
-            await hub.broadcast_shop(shop["id"], "NEW_JOB", {"orderCode": order_code})
     return res
 
 
@@ -382,7 +378,7 @@ async def submit_upi_utr(
 
     hub = ws_hub_ref()
     if hub is not None:
-        await hub.broadcast_shop(order["shop_id"], "NEW_JOB", {"orderCode": order["order_code"]})
+        await hub.broadcast_shop(order["shop_id"], "UPI_UTR_SUBMITTED", {"orderCode": order["order_code"]})
     return {"success": True, "orderCode": order["order_code"], "upiUtr": utr}
 
 
@@ -432,7 +428,7 @@ def track_customer_order(order_code: str, db: ServerDatabase = Depends(get_db)) 
             SELECT o.order_code, o.payment_method, o.payment_status, o.upi_utr,
                    o.print_status, o.copies, o.color_mode, o.duplex_mode, o.paper_size,
                    o.billed_pages, o.calculated_amount, o.hold_reason, o.created_at, o.updated_at,
-                   s.shop_name, s.shop_code
+                   s.shop_name, s.shop_code, s.shop_slug
             FROM orders o
             JOIN shops s ON s.id = o.shop_id
             WHERE o.order_code = ?

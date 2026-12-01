@@ -65,7 +65,17 @@ def test_live_server_web_pages_and_agent_upi_e2e(tmp_path: Path) -> None:
                 time.sleep(0.1)
 
         # Verify all web UI routes serve 200 with Ankit Roy Print branding and no Azad Print
-        for route in ("/", "/dashboard.html", "/admin.html", "/setup-account.html", "/common.js", "/styles.css"):
+        for route in (
+            "/",
+            "/p/ARP-1001",
+            "/p/ankit-roy-demo/",
+            "/dashboard/",
+            "/dashboard.html",
+            "/admin/",
+            "/admin.html",
+            "/setup-account/",
+            "/setup-account.html",
+        ):
             r = httpx.get(f"{base_url}{route}", timeout=3.0)
             assert r.status_code == 200, route
             assert "Azad Print" not in r.text
