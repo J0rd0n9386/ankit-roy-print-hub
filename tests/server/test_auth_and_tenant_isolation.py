@@ -8,6 +8,20 @@ from tests.conftest import make_pdf_bytes
 from tests.server.helpers import admin_login, create_onboarded_shop
 
 
+def test_dashboard_pairing_reports_printer(client: TestClient) -> None:
+    shop = create_onboarded_shop(client, admin_login(client), shop_name="Printer Cafe", mobile="9111110022")
+    headers = {"Authorization": f"Bearer {shop['shopSessionToken']}"}
+    key = client.post("/api/shop/pair-agent", headers=headers).json()["agentToken"]
+    heartbeat = client.post("/api/agent/heartbeat", json={
+        "shopId": shop["shopCode"], "token": key, "machineId": "shop-pc",
+        "printerName": "Counter printer", "printerStatus": "READY",
+    })
+    assert heartbeat.status_code == 200
+    profile = client.get("/api/shop/me", headers=headers).json()["shop"]
+    assert profile["printer_name"] == "Counter printer" and profile["agent_last_seen"]
+    assert client.post("/api/shop/pair-agent", headers=headers).status_code == 409
+
+
 def test_public_register_disabled_and_invite_single_use(client: TestClient) -> None:
     pub = client.post("/api/register-shop", json={"shopName": "Rogue Cafe"})
     assert pub.status_code == 403

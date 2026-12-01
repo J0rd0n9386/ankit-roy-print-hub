@@ -12,6 +12,8 @@ from server.db import ServerDatabase, utc_now_iso
 from server.security import (
     get_db,
     get_settings,
+    generate_opaque_token,
+    hash_opaque_token,
     hash_password,
     require_shop_member,
     require_shopkeeper,
@@ -92,6 +94,21 @@ def shop_dashboard_profile(
         "rateAuditLogs": [dict(a) for a in audits],
         "subscriptionPayments": [dict(p) for p in subs],
     }
+
+
+@router.post("/pair-agent")
+def pair_agent(response: Response, user: dict = Depends(require_shopkeeper),
+               db: ServerDatabase = Depends(get_db)) -> dict[str, str]:
+    token = generate_opaque_token("agt_")
+    with db.connect() as conn:
+        changed = conn.execute(
+            "UPDATE shops SET agent_token_hash=? WHERE id=? AND machine_id=''",
+            (hash_opaque_token(token), user["shop_id"]),
+        )
+        if not changed.rowcount:
+            raise HTTPException(409, "A PC is already paired. Open its Print Agent to reconnect.")
+    response.headers["Cache-Control"] = "no-store"
+    return {"agentToken": token}
 
 
 @router.get("/qr-poster")

@@ -101,6 +101,24 @@ export default function ShopDashboardPage() {
   const [actionMsg, setActionMsg] = useState("");
 
   const [activeTab, setActiveTab] = useState("queue");
+  const [setup, setSetup] = useState(false);
+  const [pairKey, setPairKey] = useState("");
+  const [pairBusy, setPairBusy] = useState(false);
+  const [connectMessage, setConnectMessage] = useState("");
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    const timer = window.setInterval(async () => {
+      try {
+        const data = await apiRequest<{shop: ShopProfile}>("/api/shop/me", { token });
+        if (active) {
+          setShop(data.shop);
+          if (data.shop.machine_id) setPairKey("");
+        }
+      } catch { if (active) setConnectMessage("Could not refresh printer status. Check your connection."); }
+    }, 15000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [token]);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -288,6 +306,9 @@ export default function ShopDashboardPage() {
   }
 
   function handleLogout() {
+    setPairKey("");
+    setSetup(false);
+    setConnectMessage("");
     setShopToken("");
     setShop(null);
     setOrders([]);
@@ -611,18 +632,43 @@ export default function ShopDashboardPage() {
                 <Printer className="size-4 text-indigo-600" />
                 {t("printerStatusTitle")}
               </CardDescription>
-              <StatusBadge status={shop?.printer_status || "UNKNOWN"} />
+              <StatusBadge status={!shop?.agent_last_seen ? "UNPAIRED" : Date.now() - Date.parse(shop.agent_last_seen) > 120000 ? "OFFLINE" : shop.printer_status || "CONNECTED"} />
             </div>
             <CardTitle className="text-sm font-semibold text-slate-900">
-              {shop?.printer_name || "No agent heartbeat yet"}
+              {shop?.printer_name || "Connect your shop printer"}
             </CardTitle>
             <CardDescription className="text-xs">
               {shop?.printer_message ||
                 (shop?.agent_last_seen
                   ? `Last sync: ${shop.agent_last_seen.slice(0, 19).replace("T", " ")}`
-                  : "Start Windows Print Agent to report live printer health.")}
+                  : "Open this setup on the Windows PC connected to your printer.")}
             </CardDescription>
           </CardHeader>
+          <CardContent className="space-y-3">
+            <Button onClick={() => setSetup(!setup)} aria-expanded={setup}>
+              <Printer className="mr-2 size-4" />{setup ? "Close setup" : "Connect printer"}
+            </Button>
+            {setup && <div className="space-y-4 rounded-lg border bg-slate-50 p-4 text-sm">
+              <p><strong>1. Open the Windows agent</strong><br />
+                <a className="text-indigo-700 underline" href="/downloads/Ankit_Roy_Print_Agent.zip" download>Download Print Agent for Windows</a>, extract the ZIP and run the EXE.</p>
+              <div><strong>2. Pair this PC</strong><p>In Shop Login, paste this Cloud Server URL. Under “Connect with Shop ID &amp; Token”, enter the Shop ID and agent token.</p>
+                <label className="mt-2 block">Cloud Server URL<Input readOnly value={window.location.origin} onFocus={e => e.target.select()} /></label>
+                <label className="mt-2 block">Shop ID<Input readOnly value={shop?.shop_code || ""} onFocus={e => e.target.select()} /></label>
+                {shop?.machine_id ? <p className="mt-2">A shop PC is paired. Open its agent to reconnect.</p> : userRole === "SHOPKEEPER" ? <Button className="mt-2" disabled={pairBusy} onClick={async () => {
+                  setPairBusy(true);
+                  try {
+                    const key = pairKey || (await apiRequest<{agentToken:string}>("/api/shop/pair-agent", {method:"POST",token})).agentToken;
+                    setPairKey(key);
+                    await navigator.clipboard.writeText(key);
+                    setConnectMessage("Token copied. Paste it into the agent and click Connect Agent.");
+                  } catch (err) { setConnectMessage(err instanceof Error ? err.message : "Could not copy token."); }
+                  finally { setPairBusy(false); }
+                }}>Copy agent token</Button> : <p>Ask the shop owner to pair this PC.</p>}
+                <p aria-live="polite">{connectMessage}</p>
+              </div>
+              <p><strong>3. Choose the printer</strong><br />In agent Settings, choose your Windows printer under Default Printer and save. Its name and health will appear here automatically.</p>
+            </div>}
+          </CardContent>
         </Card>
 
         <Card className="border-slate-200">
