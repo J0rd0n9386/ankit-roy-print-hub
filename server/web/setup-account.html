@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>First-Login Password Setup — Ankit Roy Print</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="brand"><span class="brand-badge">AR</span><span>Ankit Roy Print — Account Setup</span></div>
+    <div class="nav-links"><a href="/dashboard.html">Shop Dashboard</a></div>
+  </header>
+
+  <main class="wrap" style="max-width:480px; margin-top:24px;">
+    <div id="setupAlert" class="alert hidden"></div>
+    <div class="card">
+      <h2 style="margin-top:0;">Set Your Shopkeeper Password</h2>
+      <p style="font-size:13px; color:var(--muted);">Complete your invite onboarding by choosing a strong password (minimum 8 characters).</p>
+      <label>Invite Token</label>
+      <input id="invToken" />
+      <label>New Password</label>
+      <input id="invPw" type="password" />
+      <label>Confirm Password</label>
+      <input id="invPw2" type="password" />
+      <button class="primary" style="width:100%; margin-top:14px;" onclick="submitSetup()">Activate Shop Account</button>
+    </div>
+  </main>
+
+  <script src="/common.js"></script>
+  <script>
+    const tok = new URLSearchParams(window.location.search).get("token") || "";
+    document.getElementById("invToken").value = tok;
+
+    async function submitSetup() {
+      const p1 = document.getElementById("invPw").value;
+      const p2 = document.getElementById("invPw2").value;
+      if (p1 !== p2) return ARP.showAlert("setupAlert", "Passwords do not match.", "err");
+      try {
+        const res = await ARP.api("/api/auth/setup-password", {
+          method: "POST",
+          body: JSON.stringify({
+            token: document.getElementById("invToken").value,
+            password: p1,
+          }),
+        });
+        localStorage.setItem("arp_token", res.token);
+        ARP.showAlert(
+          "setupAlert",
+          `Account activated for ${res.shopName} (${res.shopCode})! Redirecting to Shop Dashboard...`,
+          "ok"
+        );
+        setTimeout(() => { window.location.href = "/dashboard.html"; }, 1200);
+      } catch (e) {
+        ARP.showAlert("setupAlert", e.message, "err");
+      }
+    }
+  </script>
+</body>
+</html>

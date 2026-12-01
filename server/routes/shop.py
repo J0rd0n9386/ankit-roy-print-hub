@@ -1,0 +1,363 @@
+"""Shopkeeper and staff routes enforcing strict `shop_id` tenant isolation."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import BaseModel
+
+from server.config import ServerSettings
+from server.db import ServerDatabase, utc_now_iso
+from server.security import (
+    get_db,
+    get_settings,
+    hash_password,
+    require_shop_member,
+    require_shopkeeper,
+)
+from server.services.files import delete_order_files
+from server.services.notifications import dispatch_notification
+from server.services.pricing import validate_rate_decimal, validate_upi_id
+from server.services.reports import get_shop_report_data, render_report_csv, render_report_xlsx
+
+router = APIRouter(prefix="/api/shop", tags=["shop"])
+
+
+class ShopSettingsUpdateRequest(BaseModel):
+    rateBw: float
+    rateColor: float
+    duplexDiscount: float = 0.0
+    a3Multiplier: float = 2.0
+    upiId: str = ""
+    upiDisplayName: str = ""
+
+
+class CreateStaffRequest(BaseModel):
+    name: str
+    mobile: str
+    password: str
+
+
+class OrderStatusPatchRequest(BaseModel):
+    status: str
+    holdReason: str = ""
+
+
+@router.get("/me")
+def shop_dashboard_profile(
+    user: dict = Depends(require_shop_member),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    shop_id = int(user["shop_id"])
+    with db.connect() as conn:
+        shop = conn.execute("SELECT * FROM shops WHERE id = ?", (shop_id,)).fetchone()
+        if not shop:
+            raise HTTPException(status_code=404, detail="Shop not found")
+        audits = conn.execute(
+            "SELECT * FROM rate_audit_logs WHERE shop_id = ? ORDER BY id DESC LIMIT 25",
+            (shop_id,),
+        ).fetchall()
+        subs = conn.execute(
+            "SELECT * FROM subscription_payments WHERE shop_id = ? ORDER BY id DESC LIMIT 20",
+            (shop_id,),
+        ).fetchall()
+
+    shop_dict = dict(shop)
+    shop_dict.pop("agent_token_hash", None)
+    return {
+        "success": True,
+        "user": user,
+        "shop": shop_dict,
+        "rateAuditLogs": [dict(a) for a in audits],
+        "subscriptionPayments": [dict(p) for p in subs],
+    }
+
+
+@router.put("/settings")
+async def update_shop_settings(
+    body: ShopSettingsUpdateRequest,
+    user: dict = Depends(require_shopkeeper),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    """Update shopkeeper rates and UPI VPA with strict validation and audit logging."""
+    shop_id = int(user["shop_id"])
+    new_bw = float(validate_rate_decimal(body.rateBw, field_name="rateBw"))
+    new_color = float(validate_rate_decimal(body.rateColor, field_name="rateColor"))
+    new_duplex = float(validate_rate_decimal(body.duplexDiscount, field_name="duplexDiscount"))
+    new_a3 = float(validate_rate_decimal(body.a3Multiplier, field_name="a3Multiplier"))
+    if new_a3 < 1.0:
+        raise HTTPException(status_code=400, detail="a3Multiplier must be at least 1.0")
+    new_upi = validate_upi_id(body.upiId)
+    new_upi_name = body.upiDisplayName.strip()
+
+    now = utc_now_iso()
+    with db.connect() as conn:
+        shop = conn.execute("SELECT * FROM shops WHERE id = ?", (shop_id,)).fetchone()
+        if not shop:
+            raise HTTPException(status_code=404, detail="Shop not found")
+        conn.execute(
+            """
+            UPDATE shops
+            SET rate_bw = ?, rate_color = ?, duplex_discount = ?, a3_multiplier = ?,
+                upi_id = ?, upi_display_name = ?, updated_at = ?
+            WHERE id = ?
+            """,
+            (new_bw, new_color, new_duplex, new_a3, new_upi, new_upi_name or shop["shop_name"], now, shop_id),
+        )
+        conn.execute(
+            """
+            INSERT INTO rate_audit_logs (
+                shop_id, changed_by, changed_by_name, old_rate_bw, old_rate_color,
+                new_rate_bw, new_rate_color, old_duplex_discount, new_duplex_discount,
+                old_upi_id, new_upi_id, changed_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                shop_id,
+                user["id"],
+                user["name"],
+                shop["rate_bw"],
+                shop["rate_color"],
+                new_bw,
+                new_color,
+                shop["duplex_discount"],
+                new_duplex,
+                shop["upi_id"],
+                new_upi,
+                now,
+            ),
+        )
+    return {"success": True, "rateBw": new_bw, "rateColor": new_color, "upiId": new_upi}
+
+
+@router.get("/orders")
+def list_shop_orders(
+    status_filter: str = "",
+    q: str = "",
+    user: dict = Depends(require_shop_member),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    """Return orders belonging ONLY to the authenticated user's `shop_id`."""
+    shop_id = int(user["shop_id"])
+    sql = "SELECT * FROM orders WHERE shop_id = ?"
+    params: list[object] = [shop_id]
+    if status_filter.strip():
+        sql += " AND print_status = ?"
+        params.append(status_filter.strip().upper())
+    if q.strip():
+        like = f"%{q.strip()}%"
+        sql += " AND (order_code LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ? OR upi_utr LIKE ?)"
+        params.extend([like, like, like, like])
+    sql += " ORDER BY id DESC LIMIT 200"
+
+    with db.connect() as conn:
+        rows = conn.execute(sql, tuple(params)).fetchall()
+        orders = []
+        for r in rows:
+            item = dict(r)
+            files = conn.execute(
+                "SELECT id, original_filename, page_count, deleted_at FROM order_files WHERE order_id = ? AND shop_id = ?",
+                (r["id"], shop_id),
+            ).fetchall()
+            item["files"] = [dict(f) for f in files]
+            orders.append(item)
+    return {"success": True, "orders": orders}
+
+
+@router.post("/orders/{order_id}/confirm-payment")
+async def confirm_order_payment(
+    order_id: int,
+    user: dict = Depends(require_shop_member),
+    db: ServerDatabase = Depends(get_db),
+    settings: ServerSettings = Depends(get_settings),
+) -> dict[str, object]:
+    """Confirm Counter or UPI payment and dispatch job to print queue."""
+    shop_id = int(user["shop_id"])
+    now = utc_now_iso()
+    with db.connect() as conn:
+        order = conn.execute(
+            "SELECT * FROM orders WHERE id = ? AND shop_id = ?",
+            (order_id, shop_id),
+        ).fetchone()
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found in your shop")
+        conn.execute(
+            """
+            UPDATE orders
+            SET payment_status = 'VERIFIED', print_status = 'QUEUED', updated_at = ?
+            WHERE id = ? AND shop_id = ?
+            """,
+            (now, order_id, shop_id),
+        )
+    dispatch_notification(
+        db=db,
+        settings=settings,
+        shop_id=shop_id,
+        order_id=order_id,
+        channel="WHATSAPP",
+        recipient=order["customer_phone"],
+        message=f"Payment verified for order {order['order_code']}. Printing started at Ankit Roy Print.",
+    )
+    from server.app import ws_hub_ref
+
+    hub = ws_hub_ref()
+    if hub is not None:
+        await hub.broadcast_shop(shop_id, "NEW_JOB", {"orderCode": order["order_code"]})
+    return {"success": True, "orderCode": order["order_code"], "printStatus": "QUEUED"}
+
+
+@router.post("/orders/{order_id}/status")
+async def patch_shop_order_status(
+    order_id: int,
+    body: OrderStatusPatchRequest,
+    user: dict = Depends(require_shop_member),
+    db: ServerDatabase = Depends(get_db),
+    settings: ServerSettings = Depends(get_settings),
+) -> dict[str, object]:
+    shop_id = int(user["shop_id"])
+    norm = body.status.strip().upper()
+    if norm not in {"QUEUED", "ON_HOLD", "COMPLETED", "FAILED", "CANCELLED"}:
+        raise HTTPException(status_code=400, detail="Unsupported order status")
+
+    with db.connect() as conn:
+        order = conn.execute(
+            "SELECT * FROM orders WHERE id = ? AND shop_id = ?",
+            (order_id, shop_id),
+        ).fetchone()
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found in your shop")
+        conn.execute(
+            "UPDATE orders SET print_status = ?, hold_reason = ?, updated_at = ? WHERE id = ? AND shop_id = ?",
+            (norm, body.holdReason.strip(), utc_now_iso(), order_id, shop_id),
+        )
+
+    if norm in {"COMPLETED", "CANCELLED"}:
+        delete_order_files(db, settings.upload_dir, order_id)
+    if norm == "QUEUED":
+        from server.app import ws_hub_ref
+
+        hub = ws_hub_ref()
+        if hub is not None:
+            await hub.broadcast_shop(shop_id, "HOLD_RESUMED", {"orderCode": order["order_code"]})
+    return {"success": True, "status": norm}
+
+
+@router.get("/staff")
+def list_staff(
+    user: dict = Depends(require_shopkeeper),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    shop_id = int(user["shop_id"])
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT id, name, mobile, role, is_active, created_at FROM users WHERE shop_id = ? AND role = 'STAFF'",
+            (shop_id,),
+        ).fetchall()
+    return {"success": True, "staff": [dict(r) for r in rows]}
+
+
+@router.post("/staff")
+def add_staff(
+    body: CreateStaffRequest,
+    user: dict = Depends(require_shopkeeper),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    shop_id = int(user["shop_id"])
+    name = body.name.strip()
+    mobile = body.mobile.strip()
+    if not name or not mobile:
+        raise HTTPException(status_code=400, detail="Name and mobile are required")
+    try:
+        pw_hash = hash_password(body.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    with db.connect() as conn:
+        if conn.execute("SELECT id FROM users WHERE mobile = ?", (mobile,)).fetchone():
+            raise HTTPException(status_code=409, detail="Mobile already registered")
+        cur = conn.execute(
+            """
+            INSERT INTO users (role, shop_id, name, mobile, password_hash, is_active, created_at)
+            VALUES ('STAFF', ?, ?, ?, ?, 1, ?)
+            """,
+            (shop_id, name, mobile, pw_hash, utc_now_iso()),
+        )
+        staff_id = int(cur.lastrowid)
+    return {"success": True, "staff": {"id": staff_id, "name": name, "mobile": mobile, "role": "STAFF"}}
+
+
+@router.delete("/staff/{staff_id}")
+def delete_staff(
+    staff_id: int,
+    user: dict = Depends(require_shopkeeper),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    shop_id = int(user["shop_id"])
+    with db.connect() as conn:
+        cur = conn.execute(
+            "DELETE FROM users WHERE id = ? AND shop_id = ? AND role = 'STAFF'",
+            (staff_id, shop_id),
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Staff member not found in your shop")
+    return {"success": True}
+
+
+@router.get("/reports")
+def shop_reports(
+    fromDate: str = "",
+    toDate: str = "",
+    user: dict = Depends(require_shop_member),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
+    f_date = fromDate.strip() or today
+    t_date = toDate.strip() or today
+    report = get_shop_report_data(db, shop_id=int(user["shop_id"]), from_date=f_date, to_date=t_date)
+    return {"success": True, **report}
+
+
+@router.get("/reports/export")
+def export_shop_report(
+    fromDate: str = "",
+    toDate: str = "",
+    format: str = "xlsx",
+    user: dict = Depends(require_shop_member),
+    db: ServerDatabase = Depends(get_db),
+) -> Response:
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
+    f_date = fromDate.strip() or today
+    t_date = toDate.strip() or today
+    shop_id = int(user["shop_id"])
+    with db.connect() as conn:
+        shop = conn.execute("SELECT shop_name, shop_code FROM shops WHERE id = ?", (shop_id,)).fetchone()
+    report = get_shop_report_data(db, shop_id=shop_id, from_date=f_date, to_date=t_date)
+    fmt = format.strip().lower()
+    if fmt == "csv":
+        data = render_report_csv(report)
+        return Response(
+            content=data,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{shop["shop_code"]}_{f_date}_{t_date}.csv"'},
+        )
+    data = render_report_xlsx(shop["shop_name"], report)
+    return Response(
+        content=data,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{shop["shop_code"]}_{f_date}_{t_date}.xlsx"'},
+    )
+
+
+@router.get("/notifications")
+def list_shop_notifications(
+    user: dict = Depends(require_shop_member),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM notification_logs WHERE shop_id = ? ORDER BY id DESC LIMIT 50",
+            (int(user["shop_id"]),),
+        ).fetchall()
+    return {"success": True, "notifications": [dict(r) for r in rows]}

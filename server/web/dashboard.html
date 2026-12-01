@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop Dashboard — Ankit Roy Print</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="brand"><span class="brand-badge">AR</span><span>Ankit Roy Print — Shop Dashboard</span></div>
+    <div class="nav-links">
+      <a href="/">Customer Portal</a>
+      <button id="langToggleBtn" onclick="ARP.toggleLang(DICT)">हिंदी</button>
+      <button onclick="logout()" id="logoutBtn" class="hidden">Logout</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="alertBox" class="alert hidden"></div>
+
+    <!-- LOGIN -->
+    <section id="loginSec" class="card" style="max-width:460px; margin:24px auto;">
+      <h2 style="margin-top:0;" data-i18n="loginTitle">Shopkeeper / Staff Login</h2>
+      <p style="font-size:13px; color:var(--muted);" data-i18n="loginNote">Accounts are created by the Ankit Roy Print admin. Use your invited setup link first if you have not set a password.</p>
+      <label data-i18n="lblMobile">Mobile Number</label>
+      <input id="loginMobile" placeholder="9876543210" />
+      <label data-i18n="lblPw">Password</label>
+      <input id="loginPw" type="password" />
+      <button class="primary" style="width:100%; margin-top:14px;" onclick="doLogin()" data-i18n="loginBtn">Login to Shop</button>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashSec" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <h2 id="shopHdr" style="margin:0;">-</h2>
+            <small id="shopMeta" style="color:var(--muted);"></small>
+          </div>
+          <div class="row">
+            <a id="custQrLink" class="btn" target="_blank">Open Customer QR Page</a>
+            <button onclick="loadDashboard()">Refresh</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUEUE -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <h3 style="margin:0;" data-i18n="queueTitle">Live Print &amp; Payment Verification Queue</h3>
+          <div class="row">
+            <select id="statusFilter" onchange="loadOrders()" style="width:180px;">
+              <option value="">All Orders</option>
+              <option value="PAYMENT_PENDING">Payment Pending (UPI/Counter)</option>
+              <option value="QUEUED">Queued</option>
+              <option value="ON_HOLD">On Hold</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+            <input id="orderSearch" placeholder="Order / UTR / Phone..." style="width:180px;" oninput="loadOrders()" />
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Order</th><th>Customer</th><th>Specs</th><th>Amount</th><th>Payment &amp; UTR</th><th>Status</th><th class="no-print">Actions</th></tr>
+            </thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- RATES & UPI SETTINGS (OWNER ONLY) -->
+      <div id="ownerSettingsSec" class="card no-print">
+        <h3 style="margin-top:0;" data-i18n="rateTitle">Print Rates &amp; UPI Payment Settings (Shopkeeper Only)</h3>
+        <div class="grid-2">
+          <div>
+            <label>B&amp;W Rate (₹ / page, 0–1000)</label>
+            <input id="rateBw" type="number" step="0.01" min="0" max="1000" />
+          </div>
+          <div>
+            <label>Color Rate (₹ / page, 0–1000)</label>
+            <input id="rateColor" type="number" step="0.01" min="0" max="1000" />
+          </div>
+          <div>
+            <label>Duplex Discount (₹ / page)</label>
+            <input id="duplexDisc" type="number" step="0.01" min="0" max="1000" />
+          </div>
+          <div>
+            <label>A3 Paper Multiplier (e.g. 2.0)</label>
+            <input id="a3Mult" type="number" step="0.01" min="1" max="100" />
+          </div>
+          <div>
+            <label>Shop UPI ID (VPA) for Customer QR</label>
+            <input id="upiId" placeholder="myshop@okicici" />
+          </div>
+          <div>
+            <label>UPI Payee Name</label>
+            <input id="upiName" placeholder="My Print Shop" />
+          </div>
+        </div>
+        <button class="primary" style="margin-top:12px;" onclick="saveRates()">Save Rates &amp; UPI</button>
+
+        <h4 style="margin-bottom:6px;">Rate &amp; UPI Audit Log</h4>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>When</th><th>By</th><th>B&amp;W</th><th>Color</th><th>UPI ID</th></tr></thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h3 style="margin:0;" data-i18n="reportTitle">Date-Range Sales Reports</h3>
+          <div class="row no-print">
+            <input type="date" id="repFrom" style="width:150px;" />
+            <input type="date" id="repTo" style="width:150px;" />
+            <button onclick="loadReport()">View</button>
+            <button onclick="downloadExport('xlsx')">Export Excel</button>
+            <button onclick="downloadExport('csv')">CSV</button>
+            <button onclick="window.print()">Print PDF</button>
+          </div>
+        </div>
+        <div class="grid-4" style="margin-top:12px;">
+          <div class="card"><small>Completed Orders</small><h2 id="repOrders" style="margin:4px 0;">0</h2></div>
+          <div class="card"><small>Total Pages</small><h2 id="repPages" style="margin:4px 0;">0</h2></div>
+          <div class="card"><small>B&amp;W / Color</small><h2 id="repSplit" style="margin:4px 0;">0 / 0</h2></div>
+          <div class="card"><small>Total Earnings</small><h2 id="repEarn" style="margin:4px 0;">₹0</h2></div>
+        </div>
+      </div>
+
+      <!-- STAFF MANAGEMENT (OWNER ONLY) -->
+      <div id="staffSec" class="card no-print">
+        <h3 style="margin-top:0;" data-i18n="staffTitle">Shop Staff Operators</h3>
+        <div class="row" style="margin-bottom:10px;">
+          <input id="stfName" placeholder="Staff Name" style="max-width:180px;" />
+          <input id="stfMobile" placeholder="Mobile" style="max-width:160px;" />
+          <input id="stfPw" type="password" placeholder="Password (8+ chars)" style="max-width:180px;" />
+          <button class="primary" onclick="addStaff()">Add Operator</button>
+        </div>
+        <table>
+          <thead><tr><th>Name</th><th>Mobile</th><th>Action</th></tr></thead>
+          <tbody id="staffBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/common.js"></script>
+  <script>
+    const DICT = {
+      en: {
+        loginTitle: "Shopkeeper / Staff Login",
+        loginNote: "Accounts are created by the Ankit Roy Print admin. Use your invited setup link first if you have not set a password.",
+        lblMobile: "Mobile Number", lblPw: "Password", loginBtn: "Login to Shop",
+        queueTitle: "Live Print & Payment Verification Queue",
+        rateTitle: "Print Rates & UPI Payment Settings (Shopkeeper Only)",
+        reportTitle: "Date-Range Sales Reports", staffTitle: "Shop Staff Operators",
+      },
+      hi: {
+        loginTitle: "दुकानदार / स्टाफ़ लॉगिन",
+        loginNote: "खाते Ankit Roy Print एडमिन द्वारा बनाए जाते हैं। पासवर्ड सेट करने के लिए अपने आमंत्रण लिंक का उपयोग करें।",
+        lblMobile: "मोबाइल नंबर", lblPw: "पासवर्ड", loginBtn: "लॉगिन करें",
+        queueTitle: "लाइव प्रिंट और भुगतान सत्यापन कतार",
+        rateTitle: "प्रिंट रेट और UPI सेटिंग्स (केवल दुकान मालिक)",
+        reportTitle: "तारीख अनुसार बिक्री रिपोर्ट", staffTitle: "दुकान स्टाफ़ ऑपरेटर",
+      },
+    };
+
+    const today = new Date().toISOString().slice(0, 10);
+    document.getElementById("repFrom").value = today;
+    document.getElementById("repTo").value = today;
+
+    async function doLogin() {
+      try {
+        const res = await ARP.api("/api/shop/login", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: document.getElementById("loginMobile").value,
+            password: document.getElementById("loginPw").value,
+          }),
+        });
+        localStorage.setItem("arp_token", res.token);
+        await loadDashboard();
+      } catch (e) {
+        ARP.showAlert("alertBox", e.message, "err");
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem("arp_token");
+      location.reload();
+    }
+
+    async function loadDashboard() {
+      try {
+        const me = await ARP.api("/api/shop/me");
+        document.getElementById("loginSec").classList.add("hidden");
+        document.getElementById("dashSec").classList.remove("hidden");
+        document.getElementById("logoutBtn").classList.remove("hidden");
+
+        const s = me.shop;
+        document.getElementById("shopHdr").textContent = `${s.shop_name} (${s.shop_code})`;
+        document.getElementById("shopMeta").textContent = `Role: ${me.user.role} • Plan Expires: ${s.expires_at} • Status: ${s.status}`;
+        document.getElementById("custQrLink").href = `/?shop=${encodeURIComponent(s.shop_code)}`;
+
+        const isOwner = me.user.role === "SHOPKEEPER";
+        document.getElementById("ownerSettingsSec").classList.toggle("hidden", !isOwner);
+        document.getElementById("staffSec").classList.toggle("hidden", !isOwner);
+
+        if (isOwner) {
+          document.getElementById("rateBw").value = s.rate_bw;
+          document.getElementById("rateColor").value = s.rate_color;
+          document.getElementById("duplexDisc").value = s.duplex_discount;
+          document.getElementById("a3Mult").value = s.a3_multiplier;
+          document.getElementById("upiId").value = s.upi_id || "";
+          document.getElementById("upiName").value = s.upi_display_name || "";
+          renderAudits(me.rateAuditLogs || []);
+          await loadStaff();
+        }
+        await loadOrders();
+        await loadReport();
+      } catch (e) {
+        if (localStorage.getItem("arp_token")) {
+          localStorage.removeItem("arp_token");
+          ARP.showAlert("alertBox", e.message, "err");
+        }
+      }
+    }
+
+    function renderAudits(logs) {
+      document.getElementById("auditBody").innerHTML = logs
+        .map(
+          (l) => `<tr>
+            <td>${ARP.escapeHtml(l.changed_at)}</td>
+            <td>${ARP.escapeHtml(l.changed_by_name)}</td>
+            <td>₹${l.old_rate_bw} → ₹${l.new_rate_bw}</td>
+            <td>₹${l.old_rate_color} → ₹${l.new_rate_color}</td>
+            <td>${ARP.escapeHtml(l.old_upi_id || "-")} → ${ARP.escapeHtml(l.new_upi_id || "-")}</td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    async function loadOrders() {
+      const st = document.getElementById("statusFilter").value;
+      const q = document.getElementById("orderSearch").value;
+      const res = await ARP.api(`/api/shop/orders?status_filter=${encodeURIComponent(st)}&q=${encodeURIComponent(q)}`);
+      document.getElementById("ordersBody").innerHTML = res.orders
+        .map((o) => {
+          const actions = [];
+          if (o.print_status === "PAYMENT_PENDING") {
+            actions.push(`<button class="sm primary" onclick="confirmPay(${o.id})">Verify Payment &amp; Queue</button>`);
+          }
+          if (o.print_status === "ON_HOLD" || o.print_status === "FAILED") {
+            actions.push(`<button class="sm primary" onclick="setOrderStatus(${o.id}, 'QUEUED')">Resume / Retry</button>`);
+          }
+          if (o.print_status !== "COMPLETED" && o.print_status !== "CANCELLED") {
+            actions.push(`<button class="sm" onclick="setOrderStatus(${o.id}, 'CANCELLED')">Cancel</button>`);
+          }
+          return `<tr>
+            <td><strong>${ARP.escapeHtml(o.order_code)}</strong><br><small>${ARP.escapeHtml(o.created_at)}</small></td>
+            <td>${ARP.escapeHtml(o.customer_name || "Walk-in")}<br><small>${ARP.escapeHtml(o.customer_phone || "")}</small></td>
+            <td>${o.billed_pages}p × ${o.copies} • ${ARP.escapeHtml(o.color_mode)} • ${ARP.escapeHtml(o.duplex_mode)} • ${ARP.escapeHtml(o.paper_size)}</td>
+            <td>₹${Number(o.calculated_amount).toFixed(2)}</td>
+            <td><strong>${ARP.escapeHtml(o.payment_method)}</strong> <span class="pill ${o.payment_status}">${o.payment_status}</span>${o.upi_utr ? `<br>UTR: <code>${ARP.escapeHtml(o.upi_utr)}</code>` : ""}</td>
+            <td><span class="pill ${o.print_status}">${o.print_status}</span></td>
+            <td class="no-print"><div class="row">${actions.join("")}</div></td>
+          </tr>`;
+        })
+        .join("");
+    }
+
+    async function confirmPay(id) {
+      await ARP.api(`/api/shop/orders/${id}/confirm-payment`, { method: "POST" });
+      ARP.showAlert("alertBox", "Payment verified and sent to print queue!", "ok");
+      await loadOrders();
+    }
+
+    async function setOrderStatus(id, status) {
+      await ARP.api(`/api/shop/orders/${id}/status`, {
+        method: "POST",
+        body: JSON.stringify({ status }),
+      });
+      await loadOrders();
+    }
+
+    async function saveRates() {
+      try {
+        await ARP.api("/api/shop/settings", {
+          method: "PUT",
+          body: JSON.stringify({
+            rateBw: Number(document.getElementById("rateBw").value),
+            rateColor: Number(document.getElementById("rateColor").value),
+            duplexDiscount: Number(document.getElementById("duplexDisc").value || 0),
+            a3Multiplier: Number(document.getElementById("a3Mult").value || 2),
+            upiId: document.getElementById("upiId").value,
+            upiDisplayName: document.getElementById("upiName").value,
+          }),
+        });
+        ARP.showAlert("alertBox", "Rates and UPI settings updated (audit logged)!", "ok");
+        await loadDashboard();
+      } catch (e) {
+        ARP.showAlert("alertBox", e.message, "err");
+      }
+    }
+
+    async function loadReport() {
+      const f = document.getElementById("repFrom").value;
+      const t = document.getElementById("repTo").value;
+      const res = await ARP.api(`/api/shop/reports?fromDate=${encodeURIComponent(f)}&toDate=${encodeURIComponent(t)}`);
+      const s = res.summary;
+      document.getElementById("repOrders").textContent = s.orders;
+      document.getElementById("repPages").textContent = s.pages;
+      document.getElementById("repSplit").textContent = `${s.bwPages} / ${s.colorPages}`;
+      document.getElementById("repEarn").textContent = `₹${Number(s.earnings).toFixed(2)}`;
+    }
+
+    async function downloadExport(fmt) {
+      const f = document.getElementById("repFrom").value;
+      const t = document.getElementById("repTo").value;
+      const tok = localStorage.getItem("arp_token") || "";
+      const resp = await fetch(`/api/shop/reports/export?fromDate=${encodeURIComponent(f)}&toDate=${encodeURIComponent(t)}&format=${fmt}`, {
+        headers: { Authorization: `Bearer ${tok}` },
+      });
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ankit-roy-print-report-${f}-${t}.${fmt}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function loadStaff() {
+      const res = await ARP.api("/api/shop/staff");
+      document.getElementById("staffBody").innerHTML = res.staff
+        .map(
+          (st) => `<tr>
+            <td>${ARP.escapeHtml(st.name)}</td>
+            <td>${ARP.escapeHtml(st.mobile)}</td>
+            <td><button class="sm" onclick="removeStaff(${st.id})">Remove</button></td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    async function addStaff() {
+      try {
+        await ARP.api("/api/shop/staff", {
+          method: "POST",
+          body: JSON.stringify({
+            name: document.getElementById("stfName").value,
+            mobile: document.getElementById("stfMobile").value,
+            password: document.getElementById("stfPw").value,
+          }),
+        });
+        document.getElementById("stfName").value = "";
+        document.getElementById("stfMobile").value = "";
+        document.getElementById("stfPw").value = "";
+        await loadStaff();
+      } catch (e) {
+        ARP.showAlert("alertBox", e.message, "err");
+      }
+    }
+
+    async function removeStaff(id) {
+      await ARP.api(`/api/shop/staff/${id}`, { method: "DELETE" });
+      await loadStaff();
+    }
+
+    ARP.applyI18n(DICT);
+    if (localStorage.getItem("arp_token")) loadDashboard();
+  </script>
+</body>
+</html>

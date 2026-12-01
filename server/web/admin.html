@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Platform Owner Admin — Ankit Roy Print</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="brand"><span class="brand-badge">ADMIN</span><span>Ankit Roy Print — Platform Owner</span></div>
+    <div class="nav-links">
+      <a href="/">Customer Portal</a>
+      <a href="/dashboard.html">Shop Dashboard</a>
+      <button onclick="adminLogout()" id="admLogoutBtn" class="hidden">Logout</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="admAlert" class="alert hidden"></div>
+
+    <section id="admLoginSec" class="card" style="max-width:440px; margin:24px auto;">
+      <h2 style="margin-top:0;">Platform Owner Login (Ankit Roy)</h2>
+      <label>Admin Mobile</label>
+      <input id="admPhone" placeholder="9999999999" />
+      <label>Admin Password</label>
+      <input id="admPw" type="password" />
+      <button class="primary" style="width:100%; margin-top:14px;" onclick="adminLogin()">Sign In</button>
+    </section>
+
+    <section id="admPanelSec" class="hidden">
+      <div class="grid-4">
+        <div class="card"><small>Total Cybercafes</small><h2 id="ovTotal" style="margin:4px 0;">0</h2></div>
+        <div class="card"><small>Active Shops</small><h2 id="ovActive" style="margin:4px 0;">0</h2></div>
+        <div class="card"><small>Total Print Orders</small><h2 id="ovOrders" style="margin:4px 0;">0</h2></div>
+        <div class="card"><small>Platform Print GMV</small><h2 id="ovGmv" style="margin:4px 0;">₹0</h2></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Add Cybercafe (Invite-Only Onboarding)</h3>
+        <div class="grid-2">
+          <div><label>Shop Name</label><input id="newShopName" placeholder="Roy Cyber Cafe" /></div>
+          <div><label>Owner Name</label><input id="newOwnerName" placeholder="Suresh Kumar" /></div>
+          <div><label>Mobile</label><input id="newMobile" placeholder="9876543210" /></div>
+          <div><label>City</label><input id="newCity" placeholder="Patna" /></div>
+          <div><label>Initial Plan Days</label><input id="newDays" type="number" value="30" /></div>
+          <div><label>Shop UPI ID (optional)</label><input id="newUpi" placeholder="shop@okaxis" /></div>
+          <div><label>Initial B&amp;W Rate (₹)</label><input id="newRateBw" type="number" step="0.01" value="5" /></div>
+          <div><label>Initial Color Rate (₹)</label><input id="newRateColor" type="number" step="0.01" value="10" /></div>
+        </div>
+        <button class="primary" style="margin-top:12px;" onclick="createShop()">Create Shop &amp; Generate First-Login Invite</button>
+        <div id="inviteOut" class="alert ok hidden" style="margin-top:12px; word-break:break-all;"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <h3 style="margin:0;">All Cybercafes</h3>
+          <button onclick="loadAdmin()">Refresh</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Shop</th><th>Owner / Mobile</th><th>Status &amp; Expiry</th><th>Rates &amp; UPI</th><th>Machine Lock</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="shopsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/common.js"></script>
+  <script>
+    async function adminLogin() {
+      try {
+        const res = await ARP.api("/api/admin/login", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: document.getElementById("admPhone").value,
+            password: document.getElementById("admPw").value,
+          }),
+        });
+        localStorage.setItem("arp_admin_token", res.token);
+        await loadAdmin();
+      } catch (e) {
+        ARP.showAlert("admAlert", e.message, "err");
+      }
+    }
+
+    function adminLogout() {
+      localStorage.removeItem("arp_admin_token");
+      location.reload();
+    }
+
+    async function loadAdmin() {
+      try {
+        const ov = await ARP.api("/api/admin/overview", { tokenKey: "arp_admin_token" });
+        const list = await ARP.api("/api/admin/shops", { tokenKey: "arp_admin_token" });
+        document.getElementById("admLoginSec").classList.add("hidden");
+        document.getElementById("admPanelSec").classList.remove("hidden");
+        document.getElementById("admLogoutBtn").classList.remove("hidden");
+
+        document.getElementById("ovTotal").textContent = ov.stats.totalShops;
+        document.getElementById("ovActive").textContent = ov.stats.activeShops;
+        document.getElementById("ovOrders").textContent = ov.stats.totalOrders;
+        document.getElementById("ovGmv").textContent = `₹${Number(ov.stats.platformPrintVolume).toFixed(2)}`;
+
+        document.getElementById("shopsBody").innerHTML = list.shops
+          .map(
+            (s) => `<tr>
+              <td><strong>${ARP.escapeHtml(s.shop_name)}</strong><br><code>${ARP.escapeHtml(s.shop_code)}</code> (${ARP.escapeHtml(s.city || "-")})</td>
+              <td>${ARP.escapeHtml(s.owner_name)}<br>${ARP.escapeHtml(s.mobile)}</td>
+              <td><span class="pill ${s.status}">${s.status}</span><br><small>${ARP.escapeHtml(s.expires_at)}</small></td>
+              <td>B&amp;W ₹${s.rate_bw} / Color ₹${s.rate_color}<br><small>UPI: ${ARP.escapeHtml(s.upi_id || "Not set")}</small></td>
+              <td><code>${ARP.escapeHtml(s.machine_id || "Unbound")}</code></td>
+              <td><div class="row">
+                <button class="sm" onclick="toggleShop(${s.id}, '${s.status === "ACTIVE" ? "OFF" : "ACTIVE"}')">${s.status === "ACTIVE" ? "Disable" : "Enable"}</button>
+                <button class="sm" onclick="renewShop(${s.id}, 30)">+30d</button>
+                <button class="sm" onclick="reissueInvite(${s.id})">New Invite</button>
+                <button class="sm" onclick="resetMachine(${s.id})">Unbind PC</button>
+              </div></td>
+            </tr>`
+          )
+          .join("");
+      } catch (e) {
+        if (localStorage.getItem("arp_admin_token")) {
+          localStorage.removeItem("arp_admin_token");
+          ARP.showAlert("admAlert", e.message, "err");
+        }
+      }
+    }
+
+    async function createShop() {
+      try {
+        const res = await ARP.api("/api/admin/shops", {
+          method: "POST",
+          tokenKey: "arp_admin_token",
+          body: JSON.stringify({
+            shopName: document.getElementById("newShopName").value,
+            ownerName: document.getElementById("newOwnerName").value,
+            mobile: document.getElementById("newMobile").value,
+            city: document.getElementById("newCity").value,
+            planDays: Number(document.getElementById("newDays").value || 30),
+            upiId: document.getElementById("newUpi").value,
+            rateBw: Number(document.getElementById("newRateBw").value || 5),
+            rateColor: Number(document.getElementById("newRateColor").value || 10),
+          }),
+        });
+        const box = document.getElementById("inviteOut");
+        box.innerHTML = `<strong>Shop Created!</strong><br>Shop ID: <code>${ARP.escapeHtml(res.shop.shopCode)}</code><br>Agent Token: <code>${ARP.escapeHtml(res.agentToken)}</code><br>First-Login Password Setup Link: <a href="${ARP.escapeHtml(res.setupLink)}" target="_blank">${ARP.escapeHtml(res.setupLink)}</a>`;
+        box.classList.remove("hidden");
+        await loadAdmin();
+      } catch (e) {
+        ARP.showAlert("admAlert", e.message, "err");
+      }
+    }
+
+    async function toggleShop(id, status) {
+      await ARP.api(`/api/admin/shops/${id}/status`, {
+        method: "PATCH",
+        tokenKey: "arp_admin_token",
+        body: JSON.stringify({ status }),
+      });
+      await loadAdmin();
+    }
+
+    async function renewShop(id, days) {
+      await ARP.api(`/api/admin/shops/${id}/renew`, {
+        method: "POST",
+        tokenKey: "arp_admin_token",
+        body: JSON.stringify({ days }),
+      });
+      await loadAdmin();
+    }
+
+    async function reissueInvite(id) {
+      const res = await ARP.api(`/api/admin/shops/${id}/invite`, {
+        method: "POST",
+        tokenKey: "arp_admin_token",
+      });
+      const box = document.getElementById("inviteOut");
+      box.innerHTML = `New First-Login Link for <strong>${ARP.escapeHtml(res.shopCode)}</strong>: <a href="${ARP.escapeHtml(res.setupLink)}" target="_blank">${ARP.escapeHtml(res.setupLink)}</a>`;
+      box.classList.remove("hidden");
+    }
+
+    async function resetMachine(id) {
+      await ARP.api(`/api/admin/shops/${id}/reset-machine`, {
+        method: "POST",
+        tokenKey: "arp_admin_token",
+      });
+      await loadAdmin();
+    }
+
+    if (localStorage.getItem("arp_admin_token")) loadAdmin();
+  </script>
+</body>
+</html>

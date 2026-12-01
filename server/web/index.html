@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ankit Roy Print — Cloud Print SaaS</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="brand"><span class="brand-badge">AR</span><span>Ankit Roy Print</span></div>
+    <div class="nav-links">
+      <a href="/" data-i18n="navHome">Print / Home</a>
+      <a href="/dashboard.html" data-i18n="navShop">Shop Dashboard</a>
+      <a href="/admin.html" data-i18n="navAdmin">Owner Admin</a>
+      <button id="langToggleBtn" onclick="ARP.toggleLang(DICT)">हिंदी</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="globalAlert" class="alert hidden"></div>
+
+    <!-- LANDING / SHOP PICKER -->
+    <section id="landingSec">
+      <div class="hero">
+        <h1 data-i18n="heroTitle">Fast Self-Service Cloud Printing</h1>
+        <p data-i18n="heroSub">Scan the cybercafe QR code, upload PDF or photos, pay via UPI or at the counter, and pick up your print in seconds.</p>
+        <div class="row">
+          <input id="manualShopCode" placeholder="Enter Shop Code (e.g. ARP-1001)" style="max-width:260px;" />
+          <button class="primary" onclick="openShopCode()" data-i18n="openShopBtn">Open Print Counter</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;" data-i18n="trackTitle">Track an Existing Print Order</h3>
+        <div class="row">
+          <input id="trackCodeInput" placeholder="Order Code (e.g. ARP-A1B2C3)" style="max-width:260px;" />
+          <button onclick="lookupOrder()" data-i18n="trackBtn">Track Status</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CUSTOMER UPLOAD & PAYMENT FLOW -->
+    <section id="shopFlowSec" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <h2 id="shopNameHdr" style="margin:0;">Loading shop...</h2>
+            <small id="shopRatesSub" style="color:var(--muted);"></small>
+          </div>
+          <span id="shopCodeBadge" class="pill ACTIVE"></span>
+        </div>
+      </div>
+
+      <div class="card" id="uploadCard">
+        <h3 style="margin-top:0;" data-i18n="stepUpload">1. Upload PDF or Image (JPG/PNG)</h3>
+        <label for="fileInput" data-i18n="chooseFiles">Select File(s) — Max 25 MB each</label>
+        <input id="fileInput" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple onchange="uploadForQuote()" />
+        <div id="uploadSpinner" class="alert warn hidden" style="margin-top:10px;">Uploading &amp; counting pages...</div>
+        <div id="uploadedList" style="margin-top:10px; font-size:13px; color:var(--muted);"></div>
+
+        <div class="grid-2" style="margin-top:10px;">
+          <div>
+            <label data-i18n="lblColor">Print Color</label>
+            <select id="optColor" onchange="reprice()">
+              <option value="bw">Black &amp; White</option>
+              <option value="color">Color</option>
+            </select>
+          </div>
+          <div>
+            <label data-i18n="lblCopies">Copies</label>
+            <input id="optCopies" type="number" min="1" max="500" value="1" onchange="reprice()" />
+          </div>
+          <div>
+            <label data-i18n="lblDuplex">Sides (Duplex)</label>
+            <select id="optDuplex" onchange="reprice()">
+              <option value="simplex">Single Side (Simplex)</option>
+              <option value="duplexlong">Double Side (Long Edge)</option>
+              <option value="duplexshort">Double Side (Short Edge)</option>
+            </select>
+          </div>
+          <div>
+            <label data-i18n="lblPaper">Paper Size &amp; Orientation</label>
+            <div class="row">
+              <select id="optPaper" onchange="reprice()" style="flex:1;">
+                <option value="A4">A4</option>
+                <option value="A3">A3</option>
+                <option value="Letter">Letter</option>
+              </select>
+              <select id="optOrient" style="flex:1;">
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <label data-i18n="lblPages">Custom Pages (optional, e.g. 1-3,5 — leave blank for all pages)</label>
+        <input id="optPages" placeholder="All pages" onchange="reprice()" />
+
+        <div class="price-box">
+          <div style="font-size:13px; color:var(--muted);" data-i18n="livePriceNote">Live Server-Calculated Total</div>
+          <div class="price-total" id="livePrice">₹0.00</div>
+          <div id="priceBreakdown" style="font-size:12px; color:var(--muted);">Upload a document to calculate exact price.</div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label data-i18n="lblCustName">Your Name (optional)</label>
+            <input id="custName" placeholder="Rahul" />
+          </div>
+          <div>
+            <label data-i18n="lblCustPhone">Mobile for Ready Alert (optional)</label>
+            <input id="custPhone" placeholder="9876543210" />
+          </div>
+        </div>
+
+        <h3 style="margin:14px 0 6px;" data-i18n="stepPay">2. Choose Payment Option</h3>
+        <div class="pay-tabs">
+          <div id="payOptUPI" class="pay-opt active" onclick="selectPay('UPI')">UPI QR / App</div>
+          <div id="payOptCOUNTER" class="pay-opt" onclick="selectPay('COUNTER')">Pay at Counter</div>
+          <div id="payOptRAZORPAY" class="pay-opt hidden" onclick="selectPay('RAZORPAY')">Online (Razorpay)</div>
+        </div>
+
+        <button id="placeOrderBtn" class="primary" style="width:100%; margin-top:10px;" onclick="placeOrder()" disabled data-i18n="placeOrderBtn">
+          Confirm &amp; Proceed to Pay
+        </button>
+      </div>
+    </section>
+
+    <!-- UPI PAYMENT & TRACKER SECTION -->
+    <section id="trackerSec" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <small style="color:var(--muted);">Order Code</small>
+            <h2 id="trkCode" style="margin:0;">-</h2>
+          </div>
+          <span id="trkStatus" class="pill">-</span>
+        </div>
+        <p id="trkSummary" style="margin:10px 0;"></p>
+
+        <div id="upiBox" class="upi-card hidden">
+          <h3 style="margin-top:0;" data-i18n="upiTitle">Scan &amp; Pay Exact Amount via Any UPI App</h3>
+          <img id="upiQrImg" alt="UPI Payment QR" />
+          <p style="margin:8px 0;"><strong>UPI ID:</strong> <code id="upiVpaText"></code> | <strong>Amount:</strong> ₹<span id="upiAmtText"></span></p>
+          <a id="upiDeepLink" class="btn primary" href="#">Open UPI App (GPay / PhonePe / Paytm)</a>
+          <div style="max-width:340px; margin:14px auto 0; text-align:left;">
+            <label data-i18n="utrLabel">Enter 12-Digit UPI Reference / UTR Number after paying</label>
+            <div class="row">
+              <input id="utrInput" placeholder="e.g. 412345678901" style="flex:1;" />
+              <button class="primary" onclick="submitUtr()" data-i18n="submitUtrBtn">Submit UTR</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="trkHoldNote" class="alert warn hidden" style="margin-top:12px;"></div>
+        <div class="row" style="margin-top:14px;">
+          <button onclick="refreshTracker()">Refresh Status</button>
+          <a class="btn" href="/">New Print Order</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/common.js"></script>
+  <script>
+    const DICT = {
+      en: {
+        navHome: "Print / Home", navShop: "Shop Dashboard", navAdmin: "Owner Admin",
+        heroTitle: "Fast Self-Service Cloud Printing",
+        heroSub: "Scan the cybercafe QR code, upload PDF or photos, pay via UPI or at the counter, and pick up your print in seconds.",
+        openShopBtn: "Open Print Counter", trackTitle: "Track an Existing Print Order", trackBtn: "Track Status",
+        stepUpload: "1. Upload PDF or Image (JPG/PNG)", chooseFiles: "Select File(s) — Max 25 MB each",
+        lblColor: "Print Color", lblCopies: "Copies", lblDuplex: "Sides (Duplex)",
+        lblPaper: "Paper Size & Orientation", lblPages: "Custom Pages (optional, e.g. 1-3,5)",
+        livePriceNote: "Live Server-Calculated Total", stepPay: "2. Choose Payment Option",
+        placeOrderBtn: "Confirm & Proceed to Pay", upiTitle: "Scan & Pay Exact Amount via Any UPI App",
+        utrLabel: "Enter 12-Digit UPI Reference / UTR Number after paying", submitUtrBtn: "Submit UTR",
+      },
+      hi: {
+        navHome: "प्रिंट / होम", navShop: "दुकान डैशबोर्ड", navAdmin: "एडमिन पैनल",
+        heroTitle: "तेज़ सेल्फ-सर्विस क्लाउड प्रिंटिंग",
+        heroSub: "दुकान का QR स्कैन करें, PDF या फोटो अपलोड करें, UPI या काउंटर पर भुगतान करें और तुरंत प्रिंट प्राप्त करें।",
+        openShopBtn: "प्रिंट काउंटर खोलें", trackTitle: "अपना ऑर्डर स्टेटस ट्रैक करें", trackBtn: "स्टेटस देखें",
+        stepUpload: "1. PDF या फोटो (JPG/PNG) अपलोड करें", chooseFiles: "फ़ाइल चुनें (अधिकतम 25 MB)",
+        lblColor: "प्रिंट प्रकार", lblCopies: "कॉपी की संख्या", lblDuplex: "दोनों तरफ़ प्रिंट (Duplex)",
+        lblPaper: "पेपर साइज और ओरिएंटेशन", lblPages: "कस्टम पेज (वैकल्पिक, जैसे 1-3,5)",
+        livePriceNote: "लाइव सर्वर-गणित कुल शुल्क", stepPay: "2. भुगतान विकल्प चुनें",
+        placeOrderBtn: "आगे बढ़ें और भुगतान करें", upiTitle: "किसी भी UPI ऐप से स्कैन कर भुगतान करें",
+        utrLabel: "भुगतान के बाद 12-अंकों का UTR / रेफरेंस नंबर दर्ज करें", submitUtrBtn: "UTR सबमिट करें",
+      },
+    };
+
+    let activeShopCode = "";
+    let uploadTokens = [];
+    let selectedPay = "UPI";
+    let activeOrderCode = "";
+    let trackerTimer = null;
+
+    function selectPay(mode) {
+      selectedPay = mode;
+      ["UPI", "COUNTER", "RAZORPAY"].forEach((m) => {
+        const el = document.getElementById(`payOpt${m}`);
+        if (el) el.classList.toggle("active", m === mode);
+      });
+    }
+
+    function openShopCode() {
+      const code = document.getElementById("manualShopCode").value.trim().toUpperCase();
+      if (!code) return;
+      window.location.href = `/?shop=${encodeURIComponent(code)}`;
+    }
+
+    async function loadShop(code) {
+      activeShopCode = code;
+      try {
+        const res = await ARP.api(`/api/public/shops/${encodeURIComponent(code)}`);
+        const s = res.shop;
+        document.getElementById("landingSec").classList.add("hidden");
+        document.getElementById("shopFlowSec").classList.remove("hidden");
+        document.getElementById("shopNameHdr").textContent = `${s.shopName} (${s.city || "India"})`;
+        document.getElementById("shopCodeBadge").textContent = s.shopCode;
+        document.getElementById("shopRatesSub").textContent = `B&W: ₹${s.rateBw}/page • Color: ₹${s.rateColor}/page`;
+        if (!s.upiEnabled) {
+          document.getElementById("payOptUPI").classList.add("hidden");
+          selectPay("COUNTER");
+        }
+        if (s.razorpayEnabled) {
+          document.getElementById("payOptRAZORPAY").classList.remove("hidden");
+        }
+      } catch (e) {
+        ARP.showAlert("globalAlert", e.message, "err");
+      }
+    }
+
+    async function uploadForQuote() {
+      const files = document.getElementById("fileInput").files;
+      if (!files.length) return;
+      const spin = document.getElementById("uploadSpinner");
+      spin.classList.remove("hidden");
+      try {
+        const fd = new FormData();
+        for (const f of files) fd.append("files", f);
+        fd.append("copies", document.getElementById("optCopies").value || "1");
+        fd.append("colorMode", document.getElementById("optColor").value);
+        fd.append("duplexMode", document.getElementById("optDuplex").value);
+        fd.append("paperSize", document.getElementById("optPaper").value);
+        fd.append("orientation", document.getElementById("optOrient").value);
+        fd.append("customPages", document.getElementById("optPages").value);
+
+        const res = await ARP.api(`/api/public/shops/${encodeURIComponent(activeShopCode)}/quote`, {
+          method: "POST",
+          body: fd,
+        });
+        uploadTokens = res.uploadTokens || [];
+        document.getElementById("uploadedList").textContent = res.files
+          .map((f) => `${f.filename} (${f.pages} page${f.pages > 1 ? "s" : ""})`)
+          .join(" • ");
+        renderQuote(res);
+        document.getElementById("placeOrderBtn").disabled = false;
+      } catch (e) {
+        ARP.showAlert("globalAlert", e.message, "err");
+        document.getElementById("placeOrderBtn").disabled = true;
+      } finally {
+        spin.classList.add("hidden");
+      }
+    }
+
+    async function reprice() {
+      if (!uploadTokens.length) return;
+      try {
+        const res = await ARP.api(`/api/public/shops/${encodeURIComponent(activeShopCode)}/reprice`, {
+          method: "POST",
+          body: JSON.stringify({
+            uploadTokens,
+            copies: Number(document.getElementById("optCopies").value || 1),
+            colorMode: document.getElementById("optColor").value,
+            duplexMode: document.getElementById("optDuplex").value,
+            paperSize: document.getElementById("optPaper").value,
+            orientation: document.getElementById("optOrient").value,
+            customPages: document.getElementById("optPages").value,
+          }),
+        });
+        renderQuote(res);
+      } catch (e) {
+        ARP.showAlert("globalAlert", e.message, "err");
+      }
+    }
+
+    function renderQuote(q) {
+      document.getElementById("livePrice").textContent = `₹${Number(q.totalAmount).toFixed(2)}`;
+      document.getElementById("priceBreakdown").textContent =
+        `${q.billedPages} billed page(s) of ${q.totalPages} × ${document.getElementById("optCopies").value || 1} copy(s)`;
+    }
+
+    async function placeOrder() {
+      const btn = document.getElementById("placeOrderBtn");
+      btn.disabled = true;
+      try {
+        const res = await ARP.api(`/api/public/shops/${encodeURIComponent(activeShopCode)}/orders`, {
+          method: "POST",
+          body: JSON.stringify({
+            uploadTokens,
+            customerName: document.getElementById("custName").value,
+            customerPhone: document.getElementById("custPhone").value,
+            paymentMethod: selectedPay,
+            copies: Number(document.getElementById("optCopies").value || 1),
+            colorMode: document.getElementById("optColor").value,
+            duplexMode: document.getElementById("optDuplex").value,
+            paperSize: document.getElementById("optPaper").value,
+            orientation: document.getElementById("optOrient").value,
+            customPages: document.getElementById("optPages").value,
+          }),
+        });
+        activeOrderCode = res.orderCode;
+        document.getElementById("shopFlowSec").classList.add("hidden");
+        document.getElementById("trackerSec").classList.remove("hidden");
+
+        if (res.upi) {
+          document.getElementById("upiBox").classList.remove("hidden");
+          document.getElementById("upiQrImg").src = res.upi.qrDataUrl;
+          document.getElementById("upiVpaText").textContent = res.upi.upiId;
+          document.getElementById("upiAmtText").textContent = res.upi.amount;
+          document.getElementById("upiDeepLink").href = res.upi.upiUri;
+        }
+        await refreshTracker();
+        trackerTimer = setInterval(refreshTracker, 4000);
+      } catch (e) {
+        ARP.showAlert("globalAlert", e.message, "err");
+        btn.disabled = false;
+      }
+    }
+
+    async function submitUtr() {
+      try {
+        const utr = document.getElementById("utrInput").value.trim();
+        await ARP.api(`/api/public/orders/${encodeURIComponent(activeOrderCode)}/submit-upi`, {
+          method: "POST",
+          body: JSON.stringify({ utr }),
+        });
+        ARP.showAlert("globalAlert", "UPI UTR submitted! Shopkeeper is verifying payment to start printing.", "ok");
+        await refreshTracker();
+      } catch (e) {
+        ARP.showAlert("globalAlert", e.message, "err");
+      }
+    }
+
+    async function lookupOrder() {
+      const code = document.getElementById("trackCodeInput").value.trim().toUpperCase();
+      if (!code) return;
+      activeOrderCode = code;
+      document.getElementById("landingSec").classList.add("hidden");
+      document.getElementById("trackerSec").classList.remove("hidden");
+      await refreshTracker();
+    }
+
+    async function refreshTracker() {
+      if (!activeOrderCode) return;
+      try {
+        const res = await ARP.api(`/api/public/orders/${encodeURIComponent(activeOrderCode)}`);
+        const o = res.order;
+        document.getElementById("trkCode").textContent = o.order_code;
+        const st = document.getElementById("trkStatus");
+        st.textContent = o.print_status;
+        st.className = `pill ${o.print_status}`;
+        document.getElementById("trkSummary").textContent =
+          `${o.shop_name} • ${o.billed_pages}p × ${o.copies} (${o.color_mode}) • ₹${Number(o.calculated_amount).toFixed(2)} • Payment: ${o.payment_method} (${o.payment_status})`;
+        const holdEl = document.getElementById("trkHoldNote");
+        if (o.hold_reason) {
+          holdEl.textContent = `Note: ${o.hold_reason}`;
+          holdEl.classList.remove("hidden");
+        } else {
+          holdEl.classList.add("hidden");
+        }
+        if (o.print_status === "COMPLETED") {
+          document.getElementById("upiBox").classList.add("hidden");
+          if (trackerTimer) clearInterval(trackerTimer);
+        }
+      } catch (e) {
+        ARP.showAlert("globalAlert", e.message, "err");
+      }
+    }
+
+    ARP.applyI18n(DICT);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("shop")) loadShop(params.get("shop"));
+    else if (params.get("order")) {
+      document.getElementById("trackCodeInput").value = params.get("order");
+      lookupOrder();
+    }
+  </script>
+</body>
+</html>

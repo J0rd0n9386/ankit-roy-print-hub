@@ -1,0 +1,60 @@
+"""Environment-driven settings for the Ankit Roy Print backend server."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class ServerSettings:
+    """Server configuration loaded from environment variables."""
+
+    app_name: str
+    app_env: str
+    base_url: str
+    database_path: Path
+    upload_dir: Path
+    secret_key: str
+    admin_mobile: str
+    admin_password: str
+    admin_name: str
+    razorpay_key_id: str
+    razorpay_key_secret: str
+    razorpay_webhook_secret: str
+    notification_webhook_url: str
+    file_ttl_minutes: int
+    agent_release_version: str
+    agent_download_url: str
+    agent_sha256: str
+
+
+def load_settings() -> ServerSettings:
+    """Load runtime server settings from environment variables."""
+    app_env = os.environ.get("APP_ENV", "development").strip().lower()
+    secret_key = os.environ.get("SECRET_KEY", "dev-only-insecure-secret-change-me-32bytes")
+    if app_env == "production" and (
+        len(secret_key) < 32 or "change-me" in secret_key or "dev-only" in secret_key
+    ):
+        raise RuntimeError("SECRET_KEY must be a strong 32+ char secret in production")
+
+    return ServerSettings(
+        app_name=os.environ.get("APP_NAME", "Ankit Roy Print"),
+        app_env=app_env,
+        base_url=os.environ.get("BASE_URL", "http://127.0.0.1:8000").rstrip("/"),
+        database_path=Path(os.environ.get("DATABASE_PATH", "./server_data/ankit_roy_print.db")),
+        upload_dir=Path(os.environ.get("UPLOAD_DIR", "./server_data/uploads")),
+        secret_key=secret_key,
+        admin_mobile=os.environ.get("ADMIN_MOBILE", "9999999999").strip(),
+        admin_password=os.environ.get("ADMIN_PASSWORD", "ChangeMeAdmin!123"),
+        admin_name=os.environ.get("ADMIN_NAME", "Ankit Roy"),
+        razorpay_key_id=os.environ.get("RAZORPAY_KEY_ID", "").strip(),
+        razorpay_key_secret=os.environ.get("RAZORPAY_KEY_SECRET", "").strip(),
+        razorpay_webhook_secret=os.environ.get("RAZORPAY_WEBHOOK_SECRET", "").strip(),
+        notification_webhook_url=os.environ.get("NOTIFICATION_WEBHOOK_URL", "").strip(),
+        file_ttl_minutes=max(5, int(os.environ.get("FILE_TTL_MINUTES", "60"))),
+        agent_release_version=os.environ.get("AGENT_RELEASE_VERSION", "2.0.0"),
+        agent_download_url=os.environ.get("AGENT_DOWNLOAD_URL", "").strip(),
+        agent_sha256=os.environ.get("AGENT_SHA256", "").strip().lower(),
+    )
