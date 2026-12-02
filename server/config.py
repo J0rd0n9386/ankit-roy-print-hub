@@ -47,14 +47,21 @@ def load_settings() -> ServerSettings:
         if (origin.scheme != "https" or not origin.hostname or origin.username or origin.password
                 or origin.path or origin.query or origin.fragment or origin.hostname in {"localhost", "127.0.0.1", "::1"}):
             raise RuntimeError("BASE_URL must specify the production HTTPS origin")
-        required = ("ADMIN_MOBILE", "ADMIN_PASSWORD", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET")
+        required = ("ADMIN_MOBILE", "ADMIN_PASSWORD")
         for name in required:
             if not os.environ.get(name, "").strip():
                 raise RuntimeError(f"{name} is required in production")
         if os.environ["ADMIN_PASSWORD"] == "ChangeMeAdmin!123":
             raise RuntimeError("Replace the example ADMIN_PASSWORD in production")
-        if not os.environ.get("RAZORPAY_KEY_ID", "").startswith("rzp_live_"):
-            raise RuntimeError("RAZORPAY_KEY_ID must be live in production")
+        razorpay_values = (
+            os.environ.get("RAZORPAY_KEY_ID", "").strip(),
+            os.environ.get("RAZORPAY_KEY_SECRET", "").strip(),
+            os.environ.get("RAZORPAY_WEBHOOK_SECRET", "").strip(),
+        )
+        if any(razorpay_values) and (
+            not all(razorpay_values) or not razorpay_values[0].startswith("rzp_live_")
+        ):
+            raise RuntimeError("Production Razorpay requires a complete live key and webhook set")
 
     return ServerSettings(
         app_name=os.environ.get("APP_NAME", "Ankit Roy Print Hub"),
