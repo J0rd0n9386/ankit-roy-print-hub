@@ -83,6 +83,9 @@
       <div class="grid-2">
         <div class="card">
           <h3 style="margin-top:0;">Printer Routing &amp; Alerts</h3>
+          <p class="stat-label">Installed Windows printers are detected automatically. If exactly one physical printer is ready, it becomes the default. Choose separate B&amp;W, colour or A3 printers when needed.</p>
+          <button type="button" onclick="refreshPrinters()">Refresh printer list</button>
+          <div id="printerDiscovery" class="stat-label" style="margin:12px 0;line-height:1.7;"></div>
           <label>Default Printer</label>
           <select id="selPrinter"></select>
           <label>B&amp;W Printer Override (optional)</label>

@@ -17,6 +17,8 @@ from agent.local_db import LocalDatabase
 from agent.paths import AgentPaths
 from agent.printer import (
     check_printer_health,
+    auto_select_printer,
+    discover_printers,
     get_installed_printers,
     print_pdf,
     select_printer_for_job,
@@ -50,8 +52,14 @@ class AppBridge:
         self.http = session or requests.Session()
 
     def get_init_data(self) -> dict[str, Any]:
-        printers = get_installed_printers()
+        discovered = discover_printers()
+        printers = ["Windows Default Printer"] + [str(p["name"]) for p in discovered]
         selected = str(self.config.get("SELECTED_PRINTER", "Windows Default Printer"))
+        if selected == "Windows Default Printer":
+            automatic = auto_select_printer(discovered)
+            if automatic:
+                selected = automatic
+                self.config.update({"SELECTED_PRINTER": selected})
         health = check_printer_health(selected)
         public_cfg = self.config.to_public_dict()
         return {
@@ -59,6 +67,7 @@ class AppBridge:
             "version": APP_VERSION,
             "config": public_cfg,
             "printers": printers,
+            "printerDetails": discovered,
             "printerHealth": {
                 "name": health.name,
                 "isReady": health.is_ready,

@@ -73,7 +73,7 @@ def _query_win32_printers() -> list[dict[str, Any]]:
         return []
     ps_cmd = (
         "Get-CimInstance Win32_Printer | "
-        "Select-Object Name, Default, PrinterStatus, WorkOffline, DetectedErrorState | "
+        "Select-Object Name, DriverName, Default, PrinterStatus, WorkOffline, DetectedErrorState | "
         "ConvertTo-Json -Compress"
     )
     res = subprocess.run(
@@ -110,21 +110,60 @@ def get_installed_printers() -> list[str]:
     return printers
 
 
-def check_printer_health(target_printer: str) -> PrinterHealth:
+def is_virtual_printer(name: str, driver: str = "") -> bool:
+    """Exclude known document/fax queues from unattended auto-selection."""
+    value = f"{name} {driver}".casefold()
+    return any(marker in value for marker in (
+        "print to pdf", "microsoft xps", "onenote", "fax", "adobe pdf",
+        "pdfcreator", "pdf24", "cute pdf", "cups-pdf",
+    ))
+
+
+def discover_printers() -> list[dict[str, object]]:
+    """Return Windows queues with health and physical/virtual classification."""
+    try:
+        rows = _query_win32_printers()
+    except Exception as exc:
+        logger.warning("Printer discovery failed: %s", exc)
+        return []
+    result = []
+    for row in rows:
+        name = str(row.get("Name") or "").strip()
+        if not name:
+            continue
+        health = check_printer_health(name, rows=rows)
+        result.append({
+            "name": name,
+            "driver": str(row.get("DriverName") or ""),
+            "isDefault": row.get("Default") is True,
+            "isVirtual": is_virtual_printer(name, str(row.get("DriverName") or "")),
+            "isReady": health.is_ready,
+            "reason": health.reason,
+        })
+    return result
+
+
+def auto_select_printer(details: list[dict[str, object]]) -> str | None:
+    """Choose only when exactly one installed physical queue is healthy."""
+    ready = [str(p["name"]) for p in details if p["isReady"] and not p["isVirtual"]]
+    return ready[0] if len(ready) == 1 else None
+
+
+def check_printer_health(target_printer: str, *, rows: list[dict[str, Any]] | None = None) -> PrinterHealth:
     """Check whether `target_printer` (or Windows default) is online and ready."""
     chosen = (target_printer or "").strip() or DEFAULT_PRINTER_LABEL
     if sys.platform != "win32":
         return PrinterHealth(name=chosen, is_ready=True, reason="Non-Windows simulated ready")
 
     try:
-        rows = _query_win32_printers()
+        rows = rows if rows is not None else _query_win32_printers()
     except Exception as exc:
         logger.warning("Win32 printer health query failed: %s", exc)
-        return PrinterHealth(name=chosen, is_ready=True, reason="Status check unavailable")
+        return PrinterHealth(name=chosen, is_ready=False, reason="Printer status check unavailable")
 
     match: dict[str, Any] | None = None
     if chosen == DEFAULT_PRINTER_LABEL:
-        match = next((r for r in rows if r.get("Default") is True), rows[0] if rows else None)
+        match = next((r for r in rows if r.get("Default") is True), None)
     else:
         match = next((r for r in rows if str(r.get("Name", "")).strip() == chosen), None)
 
@@ -141,6 +180,14 @@ def check_printer_health(target_printer: str) -> PrinterHealth:
     work_offline = bool(match.get("WorkOffline"))
     error_state = int(match.get("DetectedErrorState") or 0)
     resolved_name = str(match.get("Name", chosen)).strip() or chosen
+
+    if is_virtual_printer(resolved_name, str(match.get("DriverName") or "")):
+        return PrinterHealth(
+            name=resolved_name,
+            is_ready=False,
+            printer_status=printer_status,
+            reason="Virtual PDF/Fax queue cannot print paper; select a physical printer",
+        )
 
     if work_offline:
         return PrinterHealth(

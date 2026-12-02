@@ -69,8 +69,10 @@ function applyTheme(theme) {
   document.getElementById("themeBtn").textContent = isLight ? "Dark" : "Light";
 }
 
-function populatePrinterSelect(id, printers, selected, allowBlank = false) {
+function populatePrinterSelect(id, printers, selected, allowBlank = false, details = []) {
   const sel = document.getElementById(id);
+  const previous = sel.value;
+  const unsaved = sel.dataset.savedValue !== undefined && previous !== sel.dataset.savedValue;
   sel.innerHTML = "";
   if (allowBlank) {
     const opt = document.createElement("option");
@@ -81,10 +83,39 @@ function populatePrinterSelect(id, printers, selected, allowBlank = false) {
   printers.forEach((p) => {
     const opt = document.createElement("option");
     opt.value = p;
-    opt.textContent = p;
+    const detail = details.find((item) => item.name === p);
+    opt.textContent = detail ? `${p} — ${detail.isReady ? "Ready" : detail.reason}${detail.isVirtual ? " (virtual)" : ""}` : p;
     sel.appendChild(opt);
   });
-  sel.value = selected || (allowBlank ? "" : printers[0] || "");
+  const choice = unsaved ? previous : (selected || (allowBlank ? "" : printers[0] || ""));
+  if (choice && !printers.includes(choice)) {
+    const missing = document.createElement("option");
+    missing.value = choice;
+    missing.textContent = `${choice} — Not installed`;
+    sel.appendChild(missing);
+  }
+  sel.value = choice;
+  sel.dataset.savedValue = selected || "";
+}
+
+function renderPrinterDiscovery(details, health) {
+  const panel = document.getElementById("printerDiscovery");
+  panel.replaceChildren();
+  const physical = details.filter((p) => !p.isVirtual);
+  if (!physical.length) {
+    panel.textContent = "No physical printer found. Connect/install it in Windows Settings → Printers & scanners, then refresh. Virtual PDF/Fax queues cannot print paper.";
+    return;
+  }
+  physical.forEach((p) => {
+    const row = document.createElement("div");
+    row.textContent = `${p.isReady ? "● Ready" : "● Needs attention"} — ${p.name}${p.isDefault ? " (Windows default)" : ""}${p.isReady ? "" : `: ${p.reason}`}`;
+    panel.appendChild(row);
+  });
+  if (health && !health.isReady) {
+    const row = document.createElement("div");
+    row.textContent = `Selected printer: ${health.reason}`;
+    panel.appendChild(row);
+  }
 }
 
 function renderOrders(orders) {
@@ -172,10 +203,11 @@ function renderState(data) {
   document.getElementById("stSplit").textContent = `${st.todayBw || 0} / ${st.todayColor || 0}`;
   document.getElementById("stEarn").textContent = `₹${Number(st.todayEarnings || 0).toFixed(2)}`;
 
-  populatePrinterSelect("selPrinter", data.printers || [], data.config.selectedPrinter, false);
-  populatePrinterSelect("selPrinterBw", data.printers || [], data.config.printerBw, true);
-  populatePrinterSelect("selPrinterColor", data.printers || [], data.config.printerColor, true);
-  populatePrinterSelect("selPrinterA3", data.printers || [], data.config.printerA3, true);
+  renderPrinterDiscovery(data.printerDetails || [], data.printerHealth);
+  populatePrinterSelect("selPrinter", data.printers || [], data.config.selectedPrinter, false, data.printerDetails || []);
+  populatePrinterSelect("selPrinterBw", data.printers || [], data.config.printerBw, true, data.printerDetails || []);
+  populatePrinterSelect("selPrinterColor", data.printers || [], data.config.printerColor, true, data.printerDetails || []);
+  populatePrinterSelect("selPrinterA3", data.printers || [], data.config.printerA3, true, data.printerDetails || []);
 
   document.getElementById("chkSound").checked = !!data.soundEnabled;
   document.getElementById("chkTray").checked = !!data.minimizeToTray;
@@ -197,6 +229,11 @@ async function refreshData() {
   if (!api()) return;
   const data = await api().get_init_data();
   renderState(data);
+}
+
+async function refreshPrinters() {
+  await refreshData();
+  showToast("Windows printer list refreshed.");
 }
 
 async function manualSync() {
