@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from agent.config import ConfigStore
 from agent.local_db import LocalDatabase
 from agent.paths import resolve_paths
@@ -23,11 +25,18 @@ class _BridgeResp:
 
 
 class _BridgeSession:
-    def __init__(self) -> None:
+    def __init__(self, legacy_login: bool) -> None:
+        self.legacy_login = legacy_login
         self.saved_credentials: list[dict[str, Any]] = []
 
     def post(self, url: str, **kwargs: Any) -> _BridgeResp:
         if url.endswith("/api/shop/login"):
+            if not self.legacy_login:
+                return _BridgeResp(200, {
+                    "success": True,
+                    "token": "shop-session",
+                    "shop": {"shop_id": "ARP-7777"},
+                })
             return _BridgeResp(
                 200,
                 {
@@ -44,6 +53,13 @@ class _BridgeSession:
                     },
                 },
             )
+        if url.endswith("/api/shop/pair-agent"):
+            assert kwargs["headers"] == {"Authorization": "Bearer shop-session"}
+            return _BridgeResp(200, {"agentToken": "agt_LiveToken_CaseSensitive"})
+        if url.endswith("/api/agent/heartbeat"):
+            assert kwargs["headers"]["x-agent-token"] == "agt_LiveToken_CaseSensitive"
+            assert kwargs["headers"]["x-machine-id"] == "PC-BRIDGE-1"
+            return _BridgeResp(200, {"shopName": "Bridge Shop", "upiId": "bridge@okaxis"})
         if url.endswith("/api/agent/update-credentials"):
             self.saved_credentials.append(kwargs.get("json", {}))
             return _BridgeResp(200, {"success": True})
@@ -55,12 +71,13 @@ class _BridgeSession:
         return _BridgeResp(404, {})
 
 
-def test_app_bridge_security_and_operations(tmp_path: Path) -> None:
+@pytest.mark.parametrize("legacy_login", [True, False])
+def test_app_bridge_security_and_operations(tmp_path: Path, legacy_login: bool) -> None:
     paths = resolve_paths(local_app_data=tmp_path, bundle_dir=Path(__file__).resolve().parents[2] / "agent")
     paths.ensure_dirs()
     cfg = ConfigStore(paths.config_file)
     db = LocalDatabase(paths.db_path)
-    http = _BridgeSession()
+    http = _BridgeSession(legacy_login)
     worker = AgentSyncWorker(
         paths=paths,
         config=cfg,

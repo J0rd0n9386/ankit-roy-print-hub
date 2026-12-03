@@ -56,6 +56,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
 import {
   apiRequest,
+  apiUrl,
   downloadProtectedFile,
   formatINR,
   getShopToken,
@@ -710,19 +711,41 @@ export default function ShopDashboardPage() {
                   <a className="text-primary underline" href={agentDownloadUrl} download>Download Print Agent for Windows</a>
                 )}, extract the ZIP and run the EXE.</p>
               <div><strong>2. Pair this PC</strong><p className="text-muted-foreground">In Shop Login, paste this Cloud Server URL. Under “Connect with Shop ID &amp; Token”, enter the Shop ID and agent token.</p>
-                <label className="mt-2 block text-xs font-medium">Cloud Server URL<Input className="mt-1 bg-background" readOnly value={window.location.origin} onFocus={e => e.target.select()} /></label>
+                <label className="mt-2 block text-xs font-medium">Cloud Server URL<Input className="mt-1 bg-background" readOnly value={new URL(apiUrl("/"), window.location.origin).origin} onFocus={e => e.target.select()} /></label>
                 <label className="mt-2 block text-xs font-medium">Shop ID<Input className="mt-1 bg-background" readOnly value={shop?.shop_code || ""} onFocus={e => e.target.select()} /></label>
-                {shop?.machine_id ? <p className="mt-2 text-xs text-muted-foreground">A shop PC is paired. Open its agent to reconnect.</p> : userRole === "SHOPKEEPER" ? <Button className="mt-2" disabled={pairBusy} onClick={async () => {
-                  setPairBusy(true);
-                  try {
-                    const key = pairKey || (await apiRequest<{agentToken:string}>("/api/shop/pair-agent", {method:"POST",token})).agentToken;
-                    setPairKey(key);
-                    await navigator.clipboard.writeText(key);
-                    setConnectMessage("Token copied. Paste it into the agent and click Connect Agent.");
-                    toast.add({ title: "Agent pairing token copied", type: "success" });
-                  } catch (err) { setConnectMessage(err instanceof Error ? err.message : "Could not copy token."); }
-                  finally { setPairBusy(false); }
-                }}>Copy agent token</Button> : <p className="mt-2 text-xs text-muted-foreground">Ask the shop owner to pair this PC.</p>}
+                {shop?.machine_id ? (
+                  <p className="mt-2 text-xs text-muted-foreground">A shop PC is paired. Open its agent to reconnect.</p>
+                ) : userRole === "SHOPKEEPER" ? pairKey ? (
+                  <>
+                    <label className="mt-2 block text-xs font-medium">
+                      Agent token
+                      <Input className="mt-1 bg-background" readOnly value={pairKey} onFocus={e => e.target.select()} />
+                    </label>
+                    <Button className="mt-2" onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(pairKey);
+                        setConnectMessage("Token copied. Paste it into the agent and click Connect Agent.");
+                      } catch {
+                        setConnectMessage("Select the agent token above and copy it manually.");
+                      }
+                    }}>Copy agent token</Button>
+                  </>
+                ) : (
+                  <Button className="mt-2" disabled={pairBusy} onClick={async () => {
+                    setPairBusy(true);
+                    setConnectMessage("");
+                    try {
+                      const result = await apiRequest<{ agentToken: string }>("/api/shop/pair-agent", { method: "POST", token });
+                      setPairKey(result.agentToken);
+                    } catch (err) {
+                      setConnectMessage(err instanceof Error ? err.message : "Could not generate an agent token.");
+                    } finally {
+                      setPairBusy(false);
+                    }
+                  }}>{pairBusy ? "Generating…" : "Generate agent token"}</Button>
+                ) : (
+                  <p className="mt-2 text-xs text-muted-foreground">Ask the shop owner to pair this PC.</p>
+                )}
                 <p className="mt-2 text-xs text-primary" aria-live="polite">{connectMessage}</p>
               </div>
               <p><strong>3. Choose the printer</strong><br />In agent Settings, choose your Windows printer under Default Printer and save. Its name and health will appear here automatically.</p>

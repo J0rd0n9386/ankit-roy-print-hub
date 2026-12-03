@@ -141,6 +141,22 @@ class AppBridge:
             shop = data.get("shop") or {}
             shop_id = str(shop.get("shop_id") or shop.get("shopId") or "").strip().upper()
             token = str(shop.get("agent_token") or shop.get("agentToken") or data.get("agentToken") or "").strip()
+            if shop_id and not token and data.get("token"):
+                pair_response = self.http.post(
+                    f"{target_server}/api/shop/pair-agent",
+                    headers={"Authorization": f"Bearer {data['token']}"},
+                    timeout=12,
+                )
+                pairing = pair_response.json()
+                if pair_response.status_code != 200:
+                    return {
+                        "success": False,
+                        "message": str(pairing.get("detail") or "Could not generate an agent token."),
+                    }
+                token = str(pairing.get("agentToken") or "").strip()
+                if token:
+                    return self.login_token_shopid(shop_id, token, target_server)
+
             if not shop_id or not token:
                 return {"success": False, "message": "Login succeeded without agent token."}
 

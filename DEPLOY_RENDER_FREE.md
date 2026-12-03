@@ -43,7 +43,7 @@ When updating the Windows agent in the future, upload a new release asset on Git
 2. Log in at <https://dashboard.render.com> (no credit card required).
 3. Click **New +** -> **Blueprint**, select your `ankit-roy-print-hub` repo, and Render will automatically detect `render.yaml`:
    - **Plan**: `free`
-   - **Build Command**: `pip install -r requirements-server.txt && ([ -f web/out/index.html ] || (cd web && npm ci && npm run build))`
+   - **Build Command**: `pip install -r requirements-server.txt && (cd web && npm ci && npm run build)`
    - **Start Command**: `uvicorn server.app:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips='*'`
    - **Health Check Path**: `/health`
 4. Fill in the prompted **Environment Variables**:
