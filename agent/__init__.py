@@ -3,7 +3,7 @@
 APP_NAME = "Ankit Roy Print"
 AGENT_PRODUCT_NAME = "Ankit Roy Print Agent"
 WINDOW_TITLE = "Ankit Roy Print Agent - Desktop Client"
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.0.1"
 DEFAULT_SERVER_URL = "https://cloud-print-systrm.onrender.com"
 DATA_DIR_NAME = "AnkitRoyPrintAgent"
 LEGACY_DATA_DIR_NAME = "AzadPrintAgent"

@@ -33,3 +33,11 @@ jobs:
         run: ruff check agent server tests scripts
       - name: Run unit and integration tests
         run: pytest
+
+      - name: Build Windows Print Agent
+        run: ./scripts/build_agent.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-print-agent
+          path: dist/Ankit_Roy_Print_Agent.zip
+          if-no-files-found: error
