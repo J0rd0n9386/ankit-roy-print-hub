@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
 
 import "./globals.css";
 import { Navbar } from "@/components/navbar";
@@ -41,7 +42,7 @@ export default function RootLayout({
         geist.variable
       )}
     >
-      <body className="min-h-screen overflow-x-hidden bg-slate-50/70 text-slate-900">
+      <body className="min-h-screen overflow-x-hidden bg-background text-foreground selection:bg-primary/20">
         <ThemeProvider>
           <I18nProvider>
             <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
@@ -49,14 +50,37 @@ export default function RootLayout({
               <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6 sm:py-8">
                 {children}
               </main>
-              <footer className="border-t border-slate-200/80 bg-white py-5 text-center text-xs text-slate-500 print:hidden">
-                <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row">
-                  <span>
-                    Ankit Roy Print Hub
+              <footer className="border-t border-border/80 bg-card/70 py-5 text-center text-xs text-muted-foreground backdrop-blur-md print:hidden">
+                <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 sm:flex-row">
+                  <span className="font-medium text-foreground/80">
+                    Ankit Roy Print Hub • Cloud QR Print SaaS
                   </span>
-                  <span>
-                    <a href="/register/" className="underline underline-offset-4">Shop registration</a>
-                  </span>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <Link
+                      href="/"
+                      className="transition-colors hover:text-foreground"
+                    >
+                      Print / Upload
+                    </Link>
+                    <Link
+                      href="/dashboard/"
+                      className="transition-colors hover:text-foreground"
+                    >
+                      Shop Dashboard
+                    </Link>
+                    <Link
+                      href="/register/"
+                      className="transition-colors hover:text-foreground"
+                    >
+                      Shop registration
+                    </Link>
+                    <Link
+                      href="/superadmin/"
+                      className="transition-colors hover:text-foreground"
+                    >
+                      Super Admin
+                    </Link>
+                  </div>
                 </div>
               </footer>
             </div>

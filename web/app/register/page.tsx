@@ -403,13 +403,13 @@ function RegisterInner() {
       )}
 
       {registeredShop && (
-        <Alert className="border-emerald-300 bg-emerald-50 text-emerald-950">
-          <CheckCircle2 className="size-4 text-emerald-600" />
+        <Alert className="border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/35 dark:text-emerald-100">
+          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
           <AlertTitle>
             Shop Registered — {registeredShop.shopName} (
             <span className="font-mono">{registeredShop.shopCode}</span>)
           </AlertTitle>
-          <AlertDescription className="mt-1 text-xs text-emerald-900">
+          <AlertDescription className="mt-1 text-xs text-emerald-900 dark:text-emerald-200">
             Your customer link{" "}
             <code className="font-mono font-semibold">
               /p/{registeredShop.shopSlug}
@@ -429,7 +429,7 @@ function RegisterInner() {
         }}
         className="space-y-4"
       >
-        <TabsList className="bg-slate-200/75">
+        <TabsList className="bg-muted/80">
           <TabsTrigger value="register" className="gap-1.5 text-xs sm:text-sm">
             <UserPlus className="size-3.5" />
             {t("regTabNew")}
@@ -446,10 +446,10 @@ function RegisterInner() {
 
         {/* TAB 1: SELF-SERVICE REGISTRATION */}
         <TabsContent value="register">
-          <Card className="border-slate-200">
+          <Card className="border-border">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <Store className="size-5 text-indigo-600" />
+                <Store className="size-5 text-primary" />
                 Register Your Cybercafe / Xerox Shop
               </CardTitle>
               <CardDescription>
@@ -533,7 +533,7 @@ function RegisterInner() {
                 <Button
                   type="submit"
                   disabled={busy}
-                  className="h-10 w-full bg-indigo-600 font-semibold text-white hover:bg-indigo-700"
+                  className="h-10 w-full bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
                 >
                   {busy ? (
                     <>
@@ -551,10 +551,10 @@ function RegisterInner() {
 
         {/* TAB 2: PAY ₹50 / RENEW MEMBERSHIP */}
         <TabsContent value="pay" className="space-y-4">
-          <Card className="border-slate-200">
+          <Card className="border-border">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <CreditCard className="size-5 text-indigo-600" />
+                <CreditCard className="size-5 text-primary" />
                 Activate 30 Days Membership —{" "}
                 {formatINR(config?.monthlyFeeInr ?? 50)}
               </CardTitle>
@@ -604,7 +604,7 @@ function RegisterInner() {
               </div>
 
               {planStatus && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+                <div className="rounded-xl border border-border bg-muted/50 p-3.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <strong>{planStatus.shopName}</strong> (
@@ -614,7 +614,7 @@ function RegisterInner() {
                       status={planStatus.isActive ? "ACTIVE" : "PAYMENT_PENDING"}
                     />
                   </div>
-                  <p className="mt-1 text-slate-600">
+                  <p className="mt-1 text-muted-foreground">
                     {planStatus.isFreeTier
                       ? "Free Forever access active."
                       : planStatus.isActive
@@ -622,7 +622,7 @@ function RegisterInner() {
                         : "Membership payment (₹50) or Super Admin code required."}
                   </p>
                   {planStatus.latestPayment && (
-                    <p className="mt-1 font-mono text-[11px] text-slate-500">
+                    <p className="mt-1 font-mono text-[11px] text-muted-foreground">
                       Latest payment: {planStatus.latestPayment.payment_method}{" "}
                       • {planStatus.latestPayment.status}
                       {planStatus.latestPayment.upi_utr
@@ -634,8 +634,8 @@ function RegisterInner() {
               )}
 
               {payNotice && (
-                <Alert className="border-emerald-200 bg-emerald-50 text-emerald-950">
-                  <CheckCircle2 className="size-4 text-emerald-600" />
+                <Alert className="border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/35 dark:text-emerald-100">
+                  <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
                   <AlertTitle>Submitted</AlertTitle>
                   <AlertDescription>{payNotice}</AlertDescription>
                 </Alert>
@@ -643,10 +643,10 @@ function RegisterInner() {
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {/* Platform UPI QR Card */}
-                <Card className="border-emerald-200 bg-emerald-50/40">
+                <Card className="border-emerald-300/70 bg-emerald-50/40 dark:border-emerald-500/25 dark:bg-emerald-950/20">
                   <CardHeader className="pb-2">
                     <CardTitle className="flex items-center gap-2 text-base">
-                      <QrCode className="size-4 text-emerald-700" />
+                      <QrCode className="size-4 text-emerald-700 dark:text-emerald-400" />
                       Option A: Pay ₹50 via Platform UPI QR
                     </CardTitle>
                     <CardDescription className="text-xs">
@@ -660,21 +660,23 @@ function RegisterInner() {
                       type="button"
                       disabled={busy || !mobile || password.length < 8}
                       onClick={() => void handleGenerateUpiQr()}
-                      className="w-full bg-emerald-700 text-white hover:bg-emerald-800"
+                      className="w-full bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                     >
                       Generate ₹50 UPI QR
                     </Button>
 
                     {upiIntent && (
-                      <div className="space-y-3 rounded-lg bg-white p-3 ring-1 ring-emerald-200">
+                      <div className="space-y-3 rounded-lg bg-background p-3 ring-1 ring-emerald-500/30">
                         <div className="flex flex-col items-center gap-2">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={upiIntent.upi.qrDataUrl}
-                            alt={`Platform UPI QR ${upiIntent.upi.upiId}`}
-                            className="size-40 rounded object-contain"
-                          />
-                          <div className="font-mono text-xs text-slate-700">
+                          <div className="rounded-lg bg-white p-2 shadow-xs">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={upiIntent.upi.qrDataUrl}
+                              alt={`Platform UPI QR ${upiIntent.upi.upiId}`}
+                              className="size-40 rounded object-contain"
+                            />
+                          </div>
+                          <div className="font-mono text-xs text-muted-foreground">
                             {upiIntent.upi.upiId} • ₹{upiIntent.upi.amount}
                           </div>
                           <a
@@ -710,10 +712,10 @@ function RegisterInner() {
                 </Card>
 
                 {/* Razorpay Live Checkout Card */}
-                <Card className="border-indigo-200 bg-indigo-50/40">
+                <Card className="border-primary/25 bg-indigo-50/40 dark:border-indigo-500/25 dark:bg-indigo-950/25">
                   <CardHeader className="pb-2">
                     <CardTitle className="flex items-center gap-2 text-base">
-                      <CreditCard className="size-4 text-indigo-700" />
+                      <CreditCard className="size-4 text-primary" />
                       Option B: Instant Razorpay (₹50/mo)
                     </CardTitle>
                     <CardDescription className="text-xs">
@@ -727,17 +729,17 @@ function RegisterInner() {
                       type="button"
                       disabled={busy || !mobile || password.length < 8}
                       onClick={() => void handleRazorpayCheckout()}
-                      className="w-full bg-indigo-600 text-white hover:bg-indigo-700"
+                      className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                       Pay ₹50 Online via Razorpay
                     </Button>
-                    <div className="rounded-lg border border-indigo-200 bg-white p-2.5 text-xs text-slate-600">
+                    <div className="rounded-lg border border-primary/20 bg-background/80 p-2.5 text-xs text-muted-foreground">
                       Have a <strong>Super Admin Free Code</strong> from Ankit
                       Roy?{" "}
                       <button
                         type="button"
                         onClick={() => setActiveTab("redeem")}
-                        className="font-semibold text-indigo-700 underline"
+                        className="font-semibold text-primary underline"
                       >
                         Redeem Free Code →
                       </button>
@@ -751,10 +753,10 @@ function RegisterInner() {
 
         {/* TAB 3: REDEEM SUPER ADMIN FREE CODE */}
         <TabsContent value="redeem">
-          <Card className="border-slate-200">
+          <Card className="border-border">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <KeyRound className="size-5 text-indigo-600" />
+                <KeyRound className="size-5 text-primary" />
                 Redeem Super Admin Free Access Code
               </CardTitle>
               <CardDescription>
@@ -765,8 +767,8 @@ function RegisterInner() {
             <CardContent className="space-y-4">
               {redeemSuccess ? (
                 <div className="space-y-4">
-                  <Alert className="border-emerald-300 bg-emerald-50 text-emerald-950">
-                    <CheckCircle2 className="size-4 text-emerald-600" />
+                  <Alert className="border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/35 dark:text-emerald-100">
+                    <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
                     <AlertTitle>
                       Activated — {redeemSuccess.shopCode}
                     </AlertTitle>
@@ -776,7 +778,7 @@ function RegisterInner() {
                   </Alert>
                   <Link
                     href="/dashboard/"
-                    className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                    className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
                   >
                     Open Shopkeeper Dashboard →
                   </Link>
@@ -823,7 +825,7 @@ function RegisterInner() {
                   <Button
                     type="submit"
                     disabled={busy}
-                    className="h-10 w-full bg-indigo-600 font-semibold text-white hover:bg-indigo-700"
+                    className="h-10 w-full bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
                   >
                     {busy ? (
                       <>
@@ -841,11 +843,11 @@ function RegisterInner() {
         </TabsContent>
       </Tabs>
 
-      <div className="text-center text-xs text-slate-500">
+      <div className="text-center text-xs text-muted-foreground">
         Already activated?{" "}
         <Link
           href="/dashboard/"
-          className="font-semibold text-indigo-600 underline"
+          className="font-semibold text-primary underline"
         >
           Sign in to Shopkeeper Dashboard
         </Link>
@@ -858,7 +860,7 @@ export default function RegisterShopPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-12 text-center text-sm text-slate-500">
+        <div className="py-12 text-center text-sm text-muted-foreground">
           Loading shop registration...
         </div>
       }

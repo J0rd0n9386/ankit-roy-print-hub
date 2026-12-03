@@ -53,6 +53,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "@/components/ui/toast";
 import {
   apiRequest,
   downloadProtectedFile,
@@ -509,7 +510,7 @@ export default function ShopDashboardPage() {
 
   if (!hydrated) {
     return (
-      <div className="py-12 text-center text-sm text-slate-500">
+      <div className="py-12 text-center text-sm text-muted-foreground">
         Loading Shop Dashboard...
       </div>
     );
@@ -518,15 +519,15 @@ export default function ShopDashboardPage() {
   if (!token) {
     return (
       <div className="mx-auto max-w-md py-8">
-        <Card className="border-slate-200 shadow-sm">
+        <Card className="border-border shadow-sm">
           <CardHeader>
-            <div className="mb-2 flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <div className="mb-2 flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Store className="size-5" />
             </div>
             <CardTitle className="text-xl">{t("dashLoginTitle")}</CardTitle>
             <CardDescription>
               Sign in with your cybercafe mobile and password. New shop?{" "}
-              <Link href="/register/" className="font-semibold text-indigo-600 underline">
+              <Link href="/register/" className="font-semibold text-primary underline">
                 Register for ₹50/month or redeem a Super Admin code
               </Link>
               .
@@ -543,13 +544,13 @@ export default function ShopDashboardPage() {
                     <div className="flex flex-wrap gap-2 pt-1">
                       <Link
                         href={`/register/?mode=pay&mobile=${encodeURIComponent(loginMobile.trim())}`}
-                        className="inline-flex h-8 items-center rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
+                        className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
                       >
                         Pay ₹50/mo Now
                       </Link>
                       <Link
                         href={`/register/?mode=redeem&mobile=${encodeURIComponent(loginMobile.trim())}`}
-                        className="inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                        className="inline-flex h-8 items-center rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted"
                       >
                         Redeem Super Admin Code
                       </Link>
@@ -584,7 +585,7 @@ export default function ShopDashboardPage() {
               <Button
                 type="submit"
                 disabled={loginLoading}
-                className="h-10 w-full bg-indigo-600 text-white hover:bg-indigo-700"
+                className="h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 {loginLoading ? "Signing in..." : t("loginBtn")}
               </Button>
@@ -624,10 +625,10 @@ export default function ShopDashboardPage() {
   return (
     <div className="min-w-0 space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-xs print:hidden">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900">
+            <h1 className="text-xl font-bold text-foreground">
               {shop?.shop_name ?? t("dashTitle")}
             </h1>
             {shop && (
@@ -635,13 +636,13 @@ export default function ShopDashboardPage() {
                 {shop.shop_code}
               </Badge>
             )}
-            <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-50">
+            <Badge className="bg-primary/10 text-primary hover:bg-primary/15 dark:bg-primary/20 dark:text-indigo-200">
               {userRole}
             </Badge>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             Signed in as {userName} • Customer link:{" "}
-            <span className="font-mono text-indigo-700">
+            <span className="font-mono text-primary">
               /p/{shop?.shop_slug || shop?.shop_code || ""}
             </span>{" "}
             • Machine:{" "}
@@ -678,16 +679,16 @@ export default function ShopDashboardPage() {
 
       {/* Live Printer Status & Plan Expiry Row */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 print:hidden">
-        <Card className="border-slate-200">
+        <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between gap-2">
-              <CardDescription className="flex items-center gap-1.5 font-medium text-slate-700">
-                <Printer className="size-4 text-indigo-600" />
+              <CardDescription className="flex items-center gap-1.5 font-medium text-foreground/80">
+                <Printer className="size-4 text-primary" />
                 {t("printerStatusTitle")}
               </CardDescription>
               <StatusBadge status={!shop?.agent_last_seen ? "UNPAIRED" : isAgentStale ? "OFFLINE" : shop.printer_status || "CONNECTED"} />
             </div>
-            <CardTitle className="text-sm font-semibold text-slate-900">
+            <CardTitle className="text-sm font-semibold text-foreground">
               {shop?.printer_name || "Connect your shop printer"}
             </CardTitle>
             <CardDescription className="text-xs">
@@ -701,44 +702,45 @@ export default function ShopDashboardPage() {
             <Button onClick={() => setSetup(!setup)} aria-expanded={setup}>
               <Printer className="mr-2 size-4" />{setup ? "Close setup" : "Connect printer"}
             </Button>
-            {setup && <div className="space-y-4 rounded-lg border bg-slate-50 p-4 text-sm">
+            {setup && <div className="space-y-4 rounded-lg border border-border bg-muted/50 p-4 text-sm">
               <p><strong>1. Open the Windows agent</strong><br />
                 {agentDownloadUrl.startsWith("http://") || agentDownloadUrl.startsWith("https://") ? (
-                  <a className="text-indigo-700 underline" href={agentDownloadUrl} target="_blank" rel="noopener noreferrer">Download Print Agent for Windows</a>
+                  <a className="text-primary underline" href={agentDownloadUrl} target="_blank" rel="noopener noreferrer">Download Print Agent for Windows</a>
                 ) : (
-                  <a className="text-indigo-700 underline" href={agentDownloadUrl} download>Download Print Agent for Windows</a>
+                  <a className="text-primary underline" href={agentDownloadUrl} download>Download Print Agent for Windows</a>
                 )}, extract the ZIP and run the EXE.</p>
-              <div><strong>2. Pair this PC</strong><p>In Shop Login, paste this Cloud Server URL. Under “Connect with Shop ID &amp; Token”, enter the Shop ID and agent token.</p>
-                <label className="mt-2 block">Cloud Server URL<Input readOnly value={window.location.origin} onFocus={e => e.target.select()} /></label>
-                <label className="mt-2 block">Shop ID<Input readOnly value={shop?.shop_code || ""} onFocus={e => e.target.select()} /></label>
-                {shop?.machine_id ? <p className="mt-2">A shop PC is paired. Open its agent to reconnect.</p> : userRole === "SHOPKEEPER" ? <Button className="mt-2" disabled={pairBusy} onClick={async () => {
+              <div><strong>2. Pair this PC</strong><p className="text-muted-foreground">In Shop Login, paste this Cloud Server URL. Under “Connect with Shop ID &amp; Token”, enter the Shop ID and agent token.</p>
+                <label className="mt-2 block text-xs font-medium">Cloud Server URL<Input className="mt-1 bg-background" readOnly value={window.location.origin} onFocus={e => e.target.select()} /></label>
+                <label className="mt-2 block text-xs font-medium">Shop ID<Input className="mt-1 bg-background" readOnly value={shop?.shop_code || ""} onFocus={e => e.target.select()} /></label>
+                {shop?.machine_id ? <p className="mt-2 text-xs text-muted-foreground">A shop PC is paired. Open its agent to reconnect.</p> : userRole === "SHOPKEEPER" ? <Button className="mt-2" disabled={pairBusy} onClick={async () => {
                   setPairBusy(true);
                   try {
                     const key = pairKey || (await apiRequest<{agentToken:string}>("/api/shop/pair-agent", {method:"POST",token})).agentToken;
                     setPairKey(key);
                     await navigator.clipboard.writeText(key);
                     setConnectMessage("Token copied. Paste it into the agent and click Connect Agent.");
+                    toast.add({ title: "Agent pairing token copied", type: "success" });
                   } catch (err) { setConnectMessage(err instanceof Error ? err.message : "Could not copy token."); }
                   finally { setPairBusy(false); }
-                }}>Copy agent token</Button> : <p>Ask the shop owner to pair this PC.</p>}
-                <p aria-live="polite">{connectMessage}</p>
+                }}>Copy agent token</Button> : <p className="mt-2 text-xs text-muted-foreground">Ask the shop owner to pair this PC.</p>}
+                <p className="mt-2 text-xs text-primary" aria-live="polite">{connectMessage}</p>
               </div>
               <p><strong>3. Choose the printer</strong><br />In agent Settings, choose your Windows printer under Default Printer and save. Its name and health will appear here automatically.</p>
             </div>}
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200">
+        <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between gap-2">
-              <CardDescription className="flex items-center gap-1.5 font-medium text-slate-700">
-                <CalendarClock className="size-4 text-indigo-600" />
+              <CardDescription className="flex items-center gap-1.5 font-medium text-foreground/80">
+                <CalendarClock className="size-4 text-primary" />
                 {t("planExpiryTitle")}
               </CardDescription>
               {shop?.isFreeTier ? (
                 <Badge
                   variant="outline"
-                  className="border-emerald-200 bg-emerald-50 font-mono text-[11px] font-semibold text-emerald-700"
+                  className="border-emerald-300 bg-emerald-50 font-mono text-[11px] font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
                 >
                   FREE FOREVER
                 </Badge>
@@ -749,10 +751,10 @@ export default function ShopDashboardPage() {
                     className={cn(
                       "font-mono text-[11px] font-semibold",
                       daysUntilExpiry <= 0
-                        ? "border-red-300 bg-red-50 text-red-700"
+                        ? "border-red-300 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300"
                         : daysUntilExpiry <= 7
-                          ? "border-amber-300 bg-amber-50 text-amber-800"
-                          : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
+                          : "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
                     )}
                   >
                     {daysUntilExpiry <= 0
@@ -762,7 +764,7 @@ export default function ShopDashboardPage() {
                 )
               )}
             </div>
-            <CardTitle className="text-sm font-semibold text-slate-900">
+            <CardTitle className="text-sm font-semibold text-foreground">
               {shop?.isFreeTier
                 ? "Complimentary Lifetime Plan (₹0/mo)"
                 : `Expires: ${shop?.expires_at?.slice(0, 10) ?? "—"}`}
@@ -779,7 +781,7 @@ export default function ShopDashboardPage() {
               <div className="pt-2">
                 <Link
                   href={`/register/?mode=pay&mobile=${encodeURIComponent(shop?.mobile ?? "")}`}
-                  className="inline-flex h-8 items-center rounded-md border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                  className="inline-flex h-8 items-center rounded-md border border-primary/25 bg-primary/10 px-3 text-xs font-semibold text-primary hover:bg-primary/20"
                 >
                   Renew ₹50 / mo →
                 </Link>
@@ -797,8 +799,8 @@ export default function ShopDashboardPage() {
         </Alert>
       )}
       {actionMsg && (
-        <Alert className="border-emerald-200 bg-emerald-50 text-emerald-950 print:hidden">
-          <CheckCircle2 className="size-4 text-emerald-600" />
+        <Alert className="border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/35 dark:text-emerald-100 print:hidden">
+          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
           <AlertTitle>Success</AlertTitle>
           <AlertDescription>{actionMsg}</AlertDescription>
         </Alert>
@@ -806,7 +808,7 @@ export default function ShopDashboardPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
-        <Card className="border-slate-200">
+        <Card className="border-border">
           <CardHeader className="pb-1">
             <CardDescription>{t("todayOrders")}</CardDescription>
             <CardTitle className="text-2xl font-bold">
@@ -814,7 +816,7 @@ export default function ShopDashboardPage() {
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card className="border-slate-200">
+        <Card className="border-border">
           <CardHeader className="pb-1">
             <CardDescription>{t("todayPages")}</CardDescription>
             <CardTitle className="text-2xl font-bold">
@@ -826,18 +828,18 @@ export default function ShopDashboardPage() {
             </CardDescription>
           </CardHeader>
         </Card>
-        <Card className="border-slate-200">
+        <Card className="border-border">
           <CardHeader className="pb-1">
             <CardDescription>{t("todayEarnings")}</CardDescription>
-            <CardTitle className="text-2xl font-bold text-emerald-700">
+            <CardTitle className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
               {formatINR(reportSummary?.earnings ?? 0)}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card className="border-slate-200">
+        <Card className="border-border">
           <CardHeader className="pb-1">
             <CardDescription>{t("pendingQueue")}</CardDescription>
-            <CardTitle className="text-2xl font-bold text-amber-700">
+            <CardTitle className="text-2xl font-bold text-amber-600 dark:text-amber-400">
               {pendingCount}
             </CardTitle>
           </CardHeader>
@@ -849,7 +851,7 @@ export default function ShopDashboardPage() {
         onValueChange={(val) => setActiveTab(String(val))}
         className="min-w-0 w-full space-y-4"
       >
-        <TabsList className="flex h-auto w-full max-w-full flex-wrap justify-start gap-1 bg-slate-200/70 p-1 print:hidden">
+        <TabsList className="flex h-auto w-full max-w-full flex-wrap justify-start gap-1 bg-muted/80 p-1 print:hidden">
           <TabsTrigger value="queue" className="gap-1.5 text-xs sm:text-sm">
             <Printer className="size-3.5" />
             {t("tabQueue")}
@@ -876,7 +878,7 @@ export default function ShopDashboardPage() {
 
         {/* TAB 1: LIVE PRINT QUEUE */}
         <TabsContent value="queue" className="space-y-4">
-          <Card className="border-slate-200">
+          <Card className="border-border">
             <CardHeader className="pb-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div className="flex flex-1 flex-col gap-2 sm:flex-row">
@@ -941,7 +943,7 @@ export default function ShopDashboardPage() {
 
             <CardContent>
               {orders.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-500">
+                <div className="rounded-xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
                   No print orders match the current filter.
                 </div>
               ) : (
@@ -967,16 +969,16 @@ export default function ShopDashboardPage() {
                           <TableRow key={o.id}>
                             <TableCell className="align-top font-mono text-xs font-semibold">
                               <div>{o.order_code}</div>
-                              <div className="text-[11px] font-normal text-slate-500">
+                              <div className="text-[11px] font-normal text-muted-foreground">
                                 {o.created_at.slice(0, 16).replace("T", " ")}
                               </div>
                             </TableCell>
                             <TableCell className="max-w-[220px] align-top text-xs">
-                              <div className="font-medium text-slate-900">
+                              <div className="font-medium text-foreground">
                                 {o.customer_name || "Walk-in"}{" "}
                                 {o.customer_phone ? `(${o.customer_phone})` : ""}
                               </div>
-                              <div className="truncate text-slate-500" title={fileText}>
+                              <div className="truncate text-muted-foreground" title={fileText}>
                                 {fileText}
                               </div>
                             </TableCell>
@@ -985,12 +987,12 @@ export default function ShopDashboardPage() {
                                 {o.billed_pages}p × {o.copies} •{" "}
                                 {o.color_mode.toUpperCase()}
                               </div>
-                              <div className="text-slate-500">
+                              <div className="text-muted-foreground">
                                 {o.paper_size} • {o.duplex_mode}
                               </div>
                             </TableCell>
                             <TableCell className="align-top text-xs">
-                              <div className="font-semibold text-slate-900">
+                              <div className="font-semibold text-foreground">
                                 {formatINR(o.calculated_amount)}
                               </div>
                               <div className="mt-0.5 flex flex-wrap items-center gap-1">
@@ -1000,7 +1002,7 @@ export default function ShopDashboardPage() {
                                 <StatusBadge status={o.payment_status} />
                               </div>
                               {o.upi_utr && (
-                                <div className="mt-1 font-mono text-[11px] text-emerald-700">
+                                <div className="mt-1 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
                                   UTR: {o.upi_utr}
                                 </div>
                               )}
@@ -1008,7 +1010,7 @@ export default function ShopDashboardPage() {
                             <TableCell className="align-top">
                               <StatusBadge status={o.print_status} />
                               {o.hold_reason && (
-                                <div className="mt-1 max-w-[160px] text-[11px] text-rose-600">
+                                <div className="mt-1 max-w-[160px] text-[11px] text-rose-600 dark:text-rose-400">
                                   {o.hold_reason}
                                 </div>
                               )}
@@ -1071,10 +1073,10 @@ export default function ShopDashboardPage() {
         {/* TAB 2: RATES & UPI SETTINGS */}
         <TabsContent value="settings" className="space-y-4">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <Card className="border-slate-200 lg:col-span-5">
+            <Card className="border-border lg:col-span-5">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  <IndianRupee className="size-5 text-indigo-600" />
+                  <IndianRupee className="size-5 text-primary" />
                   Print Rates & UPI ID
                 </CardTitle>
                 <CardDescription>
@@ -1095,10 +1097,21 @@ export default function ShopDashboardPage() {
                   </Alert>
                 ) : (
                   <form onSubmit={handleSaveSettings} className="space-y-3.5">
-                    <fieldset className="flex flex-wrap gap-4">
-                      <legend>Print options available at your shop</legend>
+                    <fieldset className="flex flex-wrap gap-2 rounded-lg border border-border bg-muted/40 p-3">
+                      <legend className="px-1 text-xs font-medium text-muted-foreground">Print options available at your shop</legend>
                       {([["allowColor","Colour"],["allowDuplex","Double-sided"],["allowA3","A3"],["allowA5","A5"],["allowA6","A6"],["allowA7","A7"],["allowLetter","Letter"],["allowLegal","Legal"]] as const).map(([key,label]) => (
-                        <label key={key}><input type="checkbox" checked={options[key]} onChange={e => setOptions({...options,[key]:e.target.checked})} /> {label}</label>
+                        <label
+                          key={key}
+                          className={cn(
+                            "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition",
+                            options[key]
+                              ? "border-primary/40 bg-primary/10 text-primary"
+                              : "border-border bg-background text-muted-foreground"
+                          )}
+                        >
+                          <input type="checkbox" checked={options[key]} onChange={e => setOptions({...options,[key]:e.target.checked})} />
+                          {label}
+                        </label>
                       ))}
                     </fieldset>
                     <div className="grid grid-cols-2 gap-3">
@@ -1180,7 +1193,7 @@ export default function ShopDashboardPage() {
                     <Button
                       type="submit"
                       disabled={savingSettings}
-                      className="w-full bg-indigo-600 text-white hover:bg-indigo-700"
+                      className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                       {savingSettings ? (
                         <>
@@ -1196,7 +1209,7 @@ export default function ShopDashboardPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-slate-200 lg:col-span-7">
+            <Card className="border-border lg:col-span-7">
               <CardHeader>
                 <CardTitle className="text-lg">Rate Change Audit Log</CardTitle>
                 <CardDescription>
@@ -1205,7 +1218,7 @@ export default function ShopDashboardPage() {
               </CardHeader>
               <CardContent>
                 {rateAudits.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
+                  <div className="rounded-lg border border-dashed border-border py-8 text-center text-xs text-muted-foreground">
                     No rate updates recorded yet.
                   </div>
                 ) : (
@@ -1250,7 +1263,7 @@ export default function ShopDashboardPage() {
             </Card>
 
             {userRole === "SHOPKEEPER" && (
-              <Card className="border-slate-200 lg:col-span-5">
+              <Card className="border-border lg:col-span-5">
                 <CardHeader>
                   <CardTitle className="text-lg">Change Login Password</CardTitle>
                   <CardDescription>
@@ -1271,7 +1284,7 @@ export default function ShopDashboardPage() {
                       <Label htmlFor="confirm-password">Confirm New Password</Label>
                       <Input id="confirm-password" type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
                     </div>
-                    <Button type="submit" disabled={changingPassword} className="w-full bg-indigo-600 text-white hover:bg-indigo-700">
+                    <Button type="submit" disabled={changingPassword} className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
                       {changingPassword ? <><Loader2 className="mr-2 size-4 animate-spin" />Changing...</> : "Change Password"}
                     </Button>
                   </form>
@@ -1283,7 +1296,7 @@ export default function ShopDashboardPage() {
 
         {/* TAB 3: REPORTS & EXPORT */}
         <TabsContent value="reports" className="space-y-4">
-          <Card className="border-slate-200">
+          <Card className="border-border">
             <CardHeader>
               <CardTitle className="text-lg">
                 Date-Range Revenue & Print Export
@@ -1351,33 +1364,33 @@ export default function ShopDashboardPage() {
 
               {reportSummary && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                  <div className="rounded-lg bg-slate-50 p-3">
-                    <div className="text-xs text-slate-500">Completed</div>
+                  <div className="rounded-lg border border-border/60 bg-muted/50 p-3">
+                    <div className="text-xs text-muted-foreground">Completed</div>
                     <div className="text-lg font-bold">
                       {reportSummary.orders}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 p-3">
-                    <div className="text-xs text-slate-500">B&W Pages</div>
+                  <div className="rounded-lg border border-border/60 bg-muted/50 p-3">
+                    <div className="text-xs text-muted-foreground">B&W Pages</div>
                     <div className="text-lg font-bold">
                       {reportSummary.bwPages}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 p-3">
-                    <div className="text-xs text-slate-500">Color Pages</div>
+                  <div className="rounded-lg border border-border/60 bg-muted/50 p-3">
+                    <div className="text-xs text-muted-foreground">Color Pages</div>
                     <div className="text-lg font-bold">
                       {reportSummary.colorPages}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 p-3">
-                    <div className="text-xs text-slate-500">UPI Earnings</div>
-                    <div className="text-lg font-bold text-indigo-700">
+                  <div className="rounded-lg border border-border/60 bg-muted/50 p-3">
+                    <div className="text-xs text-muted-foreground">UPI Earnings</div>
+                    <div className="text-lg font-bold text-primary">
                       {formatINR(reportSummary.byPaymentMethod?.UPI ?? 0)}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 p-3">
-                    <div className="text-xs text-slate-500">Total Revenue</div>
-                    <div className="text-lg font-bold text-emerald-700">
+                  <div className="rounded-lg border border-border/60 bg-muted/50 p-3">
+                    <div className="text-xs text-muted-foreground">Total Revenue</div>
+                    <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
                       {formatINR(reportSummary.earnings)}
                     </div>
                   </div>
@@ -1385,7 +1398,7 @@ export default function ShopDashboardPage() {
               )}
 
               {filteredReportOrders.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
+                <div className="rounded-lg border border-dashed border-border py-8 text-center text-xs text-muted-foreground">
                   No orders in the selected date range.
                 </div>
               ) : (
@@ -1434,10 +1447,10 @@ export default function ShopDashboardPage() {
 
         {/* TAB 4: PRINTABLE SHOP QR POSTER */}
         <TabsContent value="poster" className="space-y-4">
-          <Card className="border-slate-200 print:border-0 print:shadow-none">
+          <Card className="border-border print:border-0 print:shadow-none">
             <CardHeader className="print:hidden">
               <CardTitle className="flex items-center gap-2 text-lg">
-                <QrCode className="size-5 text-indigo-600" />
+                <QrCode className="size-5 text-primary" />
                 Customer Scan &amp; Print QR Poster
               </CardTitle>
               <CardDescription>
@@ -1447,7 +1460,7 @@ export default function ShopDashboardPage() {
             </CardHeader>
             <CardContent className="space-y-5">
               {!qrPoster ? (
-                <div className="py-8 text-center text-xs text-slate-500">
+                <div className="py-8 text-center text-xs text-muted-foreground">
                   Loading shop QR poster...
                 </div>
               ) : (
@@ -1455,7 +1468,7 @@ export default function ShopDashboardPage() {
                   <div className="flex flex-wrap gap-2 print:hidden">
                     <Button
                       type="button"
-                      className="bg-indigo-600 text-white hover:bg-indigo-700"
+                      className="bg-primary text-primary-foreground hover:bg-primary/90"
                       onClick={() => window.print()}
                     >
                       <Printer className="mr-1.5 size-4" />
@@ -1464,7 +1477,7 @@ export default function ShopDashboardPage() {
                     <a
                       href={qrPoster.qrDataUrl}
                       download={`${qrPoster.shopCode}_QR.png`}
-                      className="inline-flex h-8 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="inline-flex h-8 items-center rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground hover:bg-muted"
                     >
                       <Download className="mr-1.5 size-3.5" />
                       Download QR PNG
@@ -1476,6 +1489,7 @@ export default function ShopDashboardPage() {
                       onClick={() => {
                         void navigator.clipboard?.writeText(qrPoster.printUrl);
                         setActionMsg(`Copied customer link: ${qrPoster.printUrl}`);
+                        toast.add({ title: "Customer link copied", type: "success" });
                       }}
                     >
                       <Copy className="mr-1.5 size-3.5" />
@@ -1483,7 +1497,8 @@ export default function ShopDashboardPage() {
                     </Button>
                   </div>
 
-                  <div className="mx-auto max-w-lg rounded-2xl border-4 border-double border-slate-900 bg-white p-6 text-center shadow-xs">
+                  {/* Always light-paper contrast so printed A4 poster scans reliably */}
+                  <div className="mx-auto max-w-lg rounded-2xl border-4 border-double border-slate-900 bg-white p-6 text-center text-slate-900 shadow-xs">
                     <div className="inline-block rounded-full bg-rose-700 px-4 py-1 text-[11px] font-bold tracking-wider text-white uppercase">
                       Self-Service Cloud Printing
                     </div>
@@ -1505,7 +1520,7 @@ export default function ShopDashboardPage() {
                     <div className="mt-3 flex flex-wrap justify-center gap-2">
                       <Badge
                         variant="outline"
-                        className="border-slate-900 font-mono text-xs font-bold"
+                        className="border-slate-900 bg-white font-mono text-xs font-bold text-slate-900"
                       >
                         CODE: {qrPoster.shopCode}
                       </Badge>
@@ -1532,10 +1547,10 @@ export default function ShopDashboardPage() {
         {userRole === "SHOPKEEPER" && (
           <TabsContent value="staff" className="space-y-4">
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <Card className="border-slate-200 lg:col-span-5">
+              <Card className="border-border lg:col-span-5">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg">
-                    <UserPlus className="size-5 text-indigo-600" />
+                    <UserPlus className="size-5 text-primary" />
                     Add Operator / Staff
                   </CardTitle>
                   <CardDescription>
@@ -1579,7 +1594,7 @@ export default function ShopDashboardPage() {
                     <Button
                       type="submit"
                       disabled={addingStaff}
-                      className="w-full bg-indigo-600 text-white hover:bg-indigo-700"
+                      className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                       {addingStaff ? "Creating..." : "Create Staff Login"}
                     </Button>
@@ -1587,16 +1602,16 @@ export default function ShopDashboardPage() {
                 </CardContent>
               </Card>
 
-              <Card className="border-slate-200 lg:col-span-7">
+              <Card className="border-border lg:col-span-7">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg">
-                    <FileText className="size-5 text-indigo-600" />
+                    <FileText className="size-5 text-primary" />
                     Active Staff Accounts
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   {staff.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
+                    <div className="rounded-lg border border-dashed border-border py-8 text-center text-xs text-muted-foreground">
                       No staff operators added yet.
                     </div>
                   ) : (

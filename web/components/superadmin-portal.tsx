@@ -49,6 +49,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "@/components/ui/toast";
 import {
   AdminMembershipPayment,
   AdminShop,
@@ -489,6 +490,10 @@ export function SuperAdminPortal() {
   function copyValue(label: string, val: string) {
     void navigator.clipboard?.writeText(val);
     setCopiedMsg(`Copied ${label}`);
+    toast.add({
+      title: `${label} copied`,
+      type: "success",
+    });
     window.setTimeout(() => setCopiedMsg(""), 2000);
   }
 
@@ -502,7 +507,7 @@ export function SuperAdminPortal() {
 
   if (!hydrated) {
     return (
-      <div className="py-12 text-center text-sm text-slate-500">
+      <div className="py-12 text-center text-sm text-muted-foreground">
         Loading Super Admin Portal...
       </div>
     );
@@ -511,9 +516,9 @@ export function SuperAdminPortal() {
   if (!token) {
     return (
       <div className="mx-auto max-w-md py-8">
-        <Card className="border-slate-200 shadow-sm">
+        <Card className="border-border shadow-sm">
           <CardHeader>
-            <div className="mb-2 flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <div className="mb-2 flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <ShieldCheck className="size-5" />
             </div>
             <CardTitle className="text-xl">
@@ -563,7 +568,7 @@ export function SuperAdminPortal() {
               <Button
                 type="submit"
                 disabled={loggingIn}
-                className="h-10 w-full bg-indigo-600 text-white hover:bg-indigo-700"
+                className="h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 {loggingIn ? "Signing in..." : t("loginBtn")}
               </Button>
@@ -580,15 +585,15 @@ export function SuperAdminPortal() {
 
   return (
     <div className="min-w-0 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-xs">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-bold text-slate-900">
-            <ShieldCheck className="size-5 text-indigo-600" />
+          <h1 className="flex items-center gap-2 text-xl font-bold text-foreground">
+            <ShieldCheck className="size-5 text-primary" />
             {t("superAdminTitle")}
           </h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             Signed in as{" "}
-            <strong className="font-mono text-slate-700">
+            <strong className="font-mono text-foreground">
               {adminIdentity || "Super Admin"}
             </strong>{" "}
             • Weekly auto-generated 1-month codes, cybercafe onboarding &amp; ₹50
@@ -632,8 +637,8 @@ export function SuperAdminPortal() {
         </Alert>
       )}
       {actionMsg && (
-        <Alert className="border-emerald-200 bg-emerald-50 text-emerald-950">
-          <CheckCircle2 className="size-4 text-emerald-600" />
+        <Alert className="border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/35 dark:text-emerald-100">
+          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
           <AlertTitle>Updated</AlertTitle>
           <AlertDescription>{actionMsg}</AlertDescription>
         </Alert>
@@ -641,11 +646,11 @@ export function SuperAdminPortal() {
 
       {/* WEEKLY AUTO-GENERATED FREE SUPER ADMIN CODE HERO CARD */}
       {weeklyCode && (
-        <Card className="border-indigo-200 bg-gradient-to-br from-indigo-50/90 via-white to-slate-50 shadow-xs">
+        <Card className="border-primary/25 bg-gradient-to-br from-indigo-50/90 via-card to-card shadow-xs dark:border-indigo-500/30 dark:from-indigo-950/45 dark:via-card dark:to-card">
           <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="flex size-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
                   <Sparkles className="size-4" />
                 </span>
                 <div>
@@ -673,7 +678,7 @@ export function SuperAdminPortal() {
                       "Shop"}
                   </Badge>
                 ) : (
-                  <Badge className="bg-indigo-600 text-white">
+                  <Badge className="bg-primary text-primary-foreground">
                     Active — Ready to Redeem (30d Free)
                   </Badge>
                 )}
@@ -681,12 +686,12 @@ export function SuperAdminPortal() {
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-white px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-background/90 px-4 py-3">
               <div>
-                <div className="text-[11px] font-medium tracking-wide text-slate-500 uppercase">
+                <div className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                   This Week&apos;s Super Admin Code (Single-Use)
                 </div>
-                <div className="mt-0.5 font-mono text-lg font-bold tracking-wider text-indigo-700 sm:text-2xl">
+                <div className="mt-0.5 font-mono text-lg font-bold tracking-wider text-primary sm:text-2xl">
                   {weeklyCode.code || weeklyCode.codeHint}
                 </div>
               </div>
@@ -720,7 +725,7 @@ export function SuperAdminPortal() {
                   size="sm"
                   disabled={rotatingWeekly}
                   onClick={() => void handleRotateWeeklyCode()}
-                  className="bg-indigo-600 text-white hover:bg-indigo-700"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   <RefreshCw
                     className={cn(
@@ -732,7 +737,7 @@ export function SuperAdminPortal() {
                 </Button>
               </div>
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-muted-foreground">
               Expires automatically on{" "}
               <span className="font-mono">{weeklyCode.expiresAt}</span> when the
               next week starts. Shop owners redeem this on{" "}
@@ -746,7 +751,7 @@ export function SuperAdminPortal() {
 
       {/* Platform KPI Overview */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card className="border-slate-200">
+        <Card className="border-border">
           <CardHeader className="pb-1">
             <CardDescription>Total Cybercafes</CardDescription>
             <CardTitle className="text-2xl font-bold">
@@ -754,23 +759,23 @@ export function SuperAdminPortal() {
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card className="border-slate-200">
+        <Card className="border-border">
           <CardHeader className="pb-1">
             <CardDescription>Active Shops</CardDescription>
-            <CardTitle className="text-2xl font-bold text-emerald-700">
+            <CardTitle className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
               {overview?.activeShops ?? 0}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card className="border-slate-200">
+        <Card className="border-border">
           <CardHeader className="pb-1">
             <CardDescription>Membership Revenue (₹50)</CardDescription>
-            <CardTitle className="text-2xl font-bold text-indigo-700">
+            <CardTitle className="text-2xl font-bold text-primary">
               {formatINR(overview?.subscriptionRevenue ?? 0)}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card className="border-slate-200">
+        <Card className="border-border">
           <CardHeader className="pb-1">
             <CardDescription>Platform Print Volume</CardDescription>
             <CardTitle className="text-2xl font-bold">
@@ -782,13 +787,13 @@ export function SuperAdminPortal() {
 
       {/* Provisioned Credentials Alert */}
       {inviteOutput && (
-        <Alert className="border-emerald-300 bg-emerald-50 text-emerald-950">
-          <CheckCircle2 className="size-4 text-emerald-600" />
+        <Alert className="border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/35 dark:text-emerald-100">
+          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
           <AlertTitle className="flex flex-wrap items-center gap-2">
             Invite Ready for {inviteOutput.shopCode}
           </AlertTitle>
-          <AlertDescription className="mt-2 space-y-2 text-xs text-emerald-900">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white/90 p-2 ring-1 ring-emerald-200">
+          <AlertDescription className="mt-2 space-y-2 text-xs text-emerald-900 dark:text-emerald-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-background/90 p-2 ring-1 ring-emerald-500/30">
               <div className="break-all">
                 <strong>First-Login Setup Link:</strong>{" "}
                 <code className="font-mono">{inviteOutput.setupLink}</code>
@@ -804,7 +809,7 @@ export function SuperAdminPortal() {
               </Button>
             </div>
             {inviteOutput.agentToken && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white/90 p-2 ring-1 ring-emerald-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-background/90 p-2 ring-1 ring-emerald-500/30">
                 <div className="break-all">
                   <strong>Windows Agent Token (shown once):</strong>{" "}
                   <code className="font-mono">{inviteOutput.agentToken}</code>
@@ -831,7 +836,7 @@ export function SuperAdminPortal() {
         onValueChange={(v) => setActiveTab(String(v))}
         className="min-w-0 w-full space-y-4"
       >
-        <TabsList className="bg-slate-200/70">
+        <TabsList className="bg-muted/80">
           <TabsTrigger value="shops" className="gap-1.5 text-xs sm:text-sm">
             <Store className="size-3.5" />
             Shops &amp; Onboarding
@@ -849,10 +854,10 @@ export function SuperAdminPortal() {
         {/* TAB 1: SHOPS & PROVISIONING */}
         <TabsContent value="shops" className="space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <Card className="border-slate-200 lg:col-span-4">
+            <Card className="border-border lg:col-span-4">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  <PlusCircle className="size-5 text-indigo-600" />
+                  <PlusCircle className="size-5 text-primary" />
                   Add Cybercafe
                 </CardTitle>
                 <CardDescription>
@@ -937,7 +942,7 @@ export function SuperAdminPortal() {
                       />
                     </div>
                   </div>
-                  <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs">
                     <Label htmlFor="new-free-forever">
                       Grant Free Forever Access
                     </Label>
@@ -961,7 +966,7 @@ export function SuperAdminPortal() {
                   <Button
                     type="submit"
                     disabled={creating}
-                    className="w-full bg-indigo-600 text-white hover:bg-indigo-700"
+                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     {creating
                       ? "Provisioning..."
@@ -971,7 +976,7 @@ export function SuperAdminPortal() {
               </CardContent>
             </Card>
 
-            <Card className="min-w-0 border-slate-200 lg:col-span-8">
+            <Card className="min-w-0 border-border lg:col-span-8">
               <CardHeader>
                 <CardTitle className="text-lg">Registered Cybercafes</CardTitle>
                 <CardDescription>
@@ -981,7 +986,7 @@ export function SuperAdminPortal() {
               </CardHeader>
               <CardContent>
                 {shops.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-200 py-8 text-center text-sm text-slate-500">
+                  <div className="rounded-lg border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
                     No shops registered yet.
                   </div>
                 ) : (
@@ -1003,13 +1008,13 @@ export function SuperAdminPortal() {
                         return (
                           <TableRow key={s.id}>
                             <TableCell className="align-top text-xs">
-                              <div className="font-semibold text-slate-900">
+                              <div className="font-semibold text-foreground">
                                 {s.shop_name}
                               </div>
-                              <div className="font-mono text-indigo-700">
+                              <div className="font-mono text-primary">
                                 {s.shop_code}
                               </div>
-                              <div className="text-slate-500">
+                              <div className="text-muted-foreground">
                                 {s.owner_name} • {s.mobile}
                               </div>
                             </TableCell>
@@ -1017,23 +1022,23 @@ export function SuperAdminPortal() {
                               <div>
                                 B&amp;W ₹{s.rate_bw} • Color ₹{s.rate_color}
                               </div>
-                              <div className="font-mono text-[11px] text-slate-500">
+                              <div className="font-mono text-[11px] text-muted-foreground">
                                 {s.upi_id || "No UPI"}
                               </div>
-                              <div className="text-slate-600">
+                              <div className="text-muted-foreground">
                                 {s.order_count ?? 0} orders (
                                 {formatINR(s.earnings ?? 0)})
                               </div>
                             </TableCell>
                             <TableCell className="align-top text-xs">
                               <StatusBadge status={s.status} />
-                              <div className="mt-1 font-mono text-[11px] text-slate-600">
+                              <div className="mt-1 font-mono text-[11px] text-muted-foreground">
                                 {isFree
                                   ? "FREE FOREVER"
                                   : `Exp: ${s.expires_at?.slice(0, 10) ?? "—"}`}
                               </div>
                             </TableCell>
-                            <TableCell className="align-top font-mono text-[11px] text-slate-600">
+                            <TableCell className="align-top font-mono text-[11px] text-muted-foreground">
                               {s.machine_id || "Unbound"}
                             </TableCell>
                             <TableCell className="align-top text-right">
@@ -1114,10 +1119,10 @@ export function SuperAdminPortal() {
         {/* TAB 2: SUPER ADMIN FREE ACCESS CODES */}
         <TabsContent value="codes" className="space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <Card className="border-slate-200 lg:col-span-5">
+            <Card className="border-border lg:col-span-5">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  <Gift className="size-5 text-indigo-600" />
+                  <Gift className="size-5 text-primary" />
                   Issue Extra Super Admin Code
                 </CardTitle>
                 <CardDescription>
@@ -1179,18 +1184,18 @@ export function SuperAdminPortal() {
                   <Button
                     type="submit"
                     disabled={issuingCode}
-                    className="w-full bg-indigo-600 text-white hover:bg-indigo-700"
+                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     {issuingCode ? "Generating..." : "Generate Free Code"}
                   </Button>
                 </form>
 
                 {issuedCodeResult && (
-                  <Alert className="border-emerald-300 bg-emerald-50 text-emerald-950">
-                    <CheckCircle2 className="size-4 text-emerald-600" />
+                  <Alert className="border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/35 dark:text-emerald-100">
+                    <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
                     <AlertTitle>One-Time Free Code Generated</AlertTitle>
                     <AlertDescription className="mt-2 space-y-2 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded bg-white p-2 ring-1 ring-emerald-200">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded bg-background/90 p-2 ring-1 ring-emerald-500/30">
                         <code className="font-mono font-bold break-all">
                           {issuedCodeResult.code}
                         </code>
@@ -1206,7 +1211,7 @@ export function SuperAdminPortal() {
                           Copy
                         </Button>
                       </div>
-                      <p className="text-emerald-800">
+                      <p className="text-emerald-800 dark:text-emerald-200">
                         Target:{" "}
                         {issuedCodeResult.mobile || "Any registered shop"} •
                         Duration:{" "}
@@ -1220,7 +1225,7 @@ export function SuperAdminPortal() {
               </CardContent>
             </Card>
 
-            <Card className="min-w-0 border-slate-200 lg:col-span-7">
+            <Card className="min-w-0 border-border lg:col-span-7">
               <CardHeader>
                 <CardTitle className="text-lg">
                   Super Admin Free Codes Ledger
@@ -1232,7 +1237,7 @@ export function SuperAdminPortal() {
               </CardHeader>
               <CardContent>
                 {freeCodes.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
+                  <div className="rounded-lg border border-dashed border-border py-8 text-center text-xs text-muted-foreground">
                     No free access codes issued yet.
                   </div>
                 ) : (
@@ -1290,7 +1295,7 @@ export function SuperAdminPortal() {
                           </TableCell>
                           <TableCell className="text-xs">
                             {c.redeemed_at ? (
-                              <span className="text-emerald-700">
+                              <span className="text-emerald-600 dark:text-emerald-400">
                                 Redeemed{" "}
                                 {c.redeemed_shop_name
                                   ? `by ${c.redeemed_shop_name}`
@@ -1313,7 +1318,7 @@ export function SuperAdminPortal() {
         {/* TAB 3: ₹50 MEMBERSHIP & PLATFORM UPI */}
         <TabsContent value="billing" className="space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <Card className="border-slate-200 lg:col-span-4">
+            <Card className="border-border lg:col-span-4">
               <CardHeader>
                 <CardTitle className="text-lg">
                   Platform Owner UPI Settings (₹50/mo)
@@ -1346,7 +1351,7 @@ export function SuperAdminPortal() {
                   <Button
                     type="submit"
                     disabled={savingPlatformUpi}
-                    className="w-full bg-indigo-600 text-white hover:bg-indigo-700"
+                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     {savingPlatformUpi
                       ? "Saving..."
@@ -1356,7 +1361,7 @@ export function SuperAdminPortal() {
               </CardContent>
             </Card>
 
-            <Card className="min-w-0 border-slate-200 lg:col-span-8">
+            <Card className="min-w-0 border-border lg:col-span-8">
               <CardHeader>
                 <CardTitle className="text-lg">
                   ₹50 Membership Payments &amp; Verification Queue
@@ -1368,7 +1373,7 @@ export function SuperAdminPortal() {
               </CardHeader>
               <CardContent>
                 {payments.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
+                  <div className="rounded-lg border border-dashed border-border py-8 text-center text-xs text-muted-foreground">
                     No membership payments submitted yet.
                   </div>
                 ) : (
@@ -1386,7 +1391,7 @@ export function SuperAdminPortal() {
                         <TableRow key={p.id}>
                           <TableCell className="text-xs">
                             <div className="font-semibold">{p.shop_name}</div>
-                            <div className="font-mono text-slate-500">
+                            <div className="font-mono text-muted-foreground">
                               {p.shop_code} • {p.mobile}
                             </div>
                           </TableCell>
@@ -1396,7 +1401,7 @@ export function SuperAdminPortal() {
                               {p.payment_method}
                             </div>
                             {p.upi_utr && (
-                              <div className="font-mono text-[11px] text-indigo-700">
+                              <div className="font-mono text-[11px] text-primary">
                                 UTR: {p.upi_utr}
                               </div>
                             )}
@@ -1427,7 +1432,7 @@ export function SuperAdminPortal() {
                                 </Button>
                               </div>
                             ) : (
-                              <span className="font-mono text-[11px] text-slate-500">
+                              <span className="font-mono text-[11px] text-muted-foreground">
                                 {p.verified_at?.slice(0, 10) || "—"}
                               </span>
                             )}

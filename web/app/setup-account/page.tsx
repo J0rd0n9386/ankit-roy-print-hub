@@ -78,9 +78,9 @@ function SetupAccountInner() {
 
   return (
     <div className="mx-auto max-w-md py-6">
-      <Card className="border-slate-200 shadow-sm">
+      <Card className="border-border shadow-sm">
         <CardHeader>
-          <div className="mb-2 flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          <div className="mb-2 flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <KeyRound className="size-5" aria-hidden="true" />
           </div>
           <CardTitle className="text-xl">{t("setupTitle")}</CardTitle>
@@ -97,17 +97,17 @@ function SetupAccountInner() {
 
           {done ? (
             <div className="space-y-4">
-              <Alert className="border-emerald-200 bg-emerald-50 text-emerald-900">
-                <CheckCircle2 className="size-4 text-emerald-600" />
+              <Alert className="border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/35 dark:text-emerald-100">
+                <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
                 <AlertTitle>Account Activated!</AlertTitle>
-                <AlertDescription className="text-emerald-800">
+                <AlertDescription className="text-emerald-800 dark:text-emerald-200">
                   Welcome <strong>{done.shopName}</strong> ({done.shopCode}).
                   Signed in with mobile <code>{done.mobile}</code>.
                 </AlertDescription>
               </Alert>
               <Link
                 href="/dashboard/"
-                className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
               >
                 Open Shopkeeper Dashboard
               </Link>
@@ -149,7 +149,7 @@ function SetupAccountInner() {
               <Button
                 type="submit"
                 disabled={submitting}
-                className="h-10 w-full bg-indigo-600 text-white hover:bg-indigo-700"
+                className="h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 {submitting ? "Activating..." : "Set Password & Sign In"}
               </Button>
@@ -165,7 +165,7 @@ export default function SetupAccountPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-12 text-center text-sm text-slate-500">
+        <div className="py-12 text-center text-sm text-muted-foreground">
           Loading invite setup...
         </div>
       }

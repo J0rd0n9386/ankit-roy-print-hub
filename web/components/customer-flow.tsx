@@ -458,16 +458,16 @@ function HomeClientInner({
           {/* MagicUI Marquee Strip */}
           <section
             aria-label="Platform capabilities"
-            className="relative overflow-hidden rounded-xl border border-slate-200 bg-white py-2 shadow-xs"
+            className="relative overflow-hidden rounded-xl border border-border bg-card/80 py-2 shadow-xs backdrop-blur-sm"
           >
             <Marquee pauseOnHover className="[--duration:28s]">
               {MARQUEE_FEATURES.map((feat) => (
                 <div
                   key={feat}
-                  className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-700"
+                  className="flex items-center gap-2 rounded-full border border-border bg-muted/60 px-3.5 py-1.5 text-xs font-medium text-foreground/85"
                 >
                   <ShieldCheck
-                    className="size-3.5 text-indigo-600"
+                    className="size-3.5 text-primary"
                     aria-hidden="true"
                   />
                   <span>{feat}</span>
@@ -478,10 +478,10 @@ function HomeClientInner({
 
           {/* Quick Actions: Open Shop & Track Order */}
           <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <Card className="border-slate-200 shadow-xs">
+            <Card className="border-border shadow-xs transition-colors hover:border-primary/40">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  <QrCode className="size-5 text-indigo-600" />
+                  <QrCode className="size-5 text-primary" />
                   {t("shopCodePrompt")}
                 </CardTitle>
                 <CardDescription>
@@ -515,7 +515,7 @@ function HomeClientInner({
                   </div>
                   <Button
                     type="submit"
-                    className="bg-indigo-600 text-white hover:bg-indigo-700"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     {t("openShopBtn")}
                   </Button>
@@ -523,10 +523,10 @@ function HomeClientInner({
               </CardContent>
             </Card>
 
-            <Card className="border-slate-200 shadow-xs">
+            <Card className="border-border shadow-xs transition-colors hover:border-primary/40">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  <Search className="size-5 text-indigo-600" />
+                  <Search className="size-5 text-primary" />
                   {t("trackPrompt")}
                 </CardTitle>
                 <CardDescription>
@@ -566,7 +566,7 @@ function HomeClientInner({
 
           {/* How It Works */}
           <section className="space-y-4">
-            <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">
               {t("howItWorksTitle")}
             </h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -587,15 +587,18 @@ function HomeClientInner({
                   desc: t("step3Desc"),
                 },
               ].map(({ icon: Icon, title, desc }) => (
-                <Card key={title} className="border-slate-200 bg-white">
+                <Card
+                  key={title}
+                  className="border-border bg-card transition-colors hover:border-primary/40"
+                >
                   <CardHeader className="pb-2">
-                    <div className="mb-2 flex size-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                    <div className="mb-2 flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                       <Icon className="size-5" aria-hidden="true" />
                     </div>
                     <CardTitle className="text-base">{title}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-sm text-slate-600">{desc}</p>
+                    <p className="text-sm text-muted-foreground">{desc}</p>
                   </CardContent>
                 </Card>
               ))}
@@ -611,7 +614,7 @@ function HomeClientInner({
             <Link
               href="/"
               prefetch={false}
-              className="inline-flex h-8 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-8 items-center rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               ← {lang === "hi" ? "वापस जाएं" : "Home / Track Order"}
             </Link>
@@ -622,8 +625,8 @@ function HomeClientInner({
 
           {shopLoading && (
             <Card>
-              <CardContent className="flex items-center gap-3 py-8 text-sm text-slate-600">
-                <Loader2 className="size-4 animate-spin text-indigo-600" />
+              <CardContent className="flex items-center gap-3 py-8 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin text-primary" />
                 {lang === "hi"
                   ? "दुकान के रेट और पेमेंट विकल्प लोड हो रहे हैं..."
                   : "Loading cybercafe rates and payment options..."}
@@ -650,11 +653,11 @@ function HomeClientInner({
 
           {shop && (
             <>
-              <Card className="border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 via-white to-white">
+              <Card className="border-primary/25 bg-gradient-to-br from-indigo-50/70 via-card to-card dark:border-indigo-500/30 dark:from-indigo-950/40 dark:via-card dark:to-card">
                 <CardHeader className="pb-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <CardTitle className="text-xl text-slate-900 sm:text-2xl">
+                      <CardTitle className="text-xl text-foreground sm:text-2xl">
                         {shop.shopName}
                       </CardTitle>
                       <CardDescription className="mt-1">
@@ -663,15 +666,14 @@ function HomeClientInner({
                       </CardDescription>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <Badge className="bg-indigo-600 text-white">
+                      <Badge className="bg-primary text-primary-foreground">
                         B&W {formatINR(shop.rateBw)}/pg
                       </Badge>
-                      {shop.allowColor !== false && <Badge
-                        variant="secondary"
-                        className="border border-slate-200 bg-white text-slate-800"
-                      >
-                        Color {formatINR(shop.rateColor)}/pg
-                      </Badge>}
+                      {shop.allowColor !== false && (
+                        <Badge variant="secondary" className="border border-border">
+                          Color {formatINR(shop.rateColor)}/pg
+                        </Badge>
+                      )}
                       {shop.allowDuplex !== false && shop.duplexDiscount > 0 && (
                         <Badge variant="outline">
                           Duplex −{formatINR(shop.duplexDiscount)}/pg
@@ -680,7 +682,7 @@ function HomeClientInner({
                       {shop.upiEnabled && (
                         <Badge
                           variant="outline"
-                          className="border-emerald-300 bg-emerald-50 text-emerald-700"
+                          className="border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
                         >
                           UPI Direct Ready
                         </Badge>
@@ -692,10 +694,10 @@ function HomeClientInner({
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 {/* Left Column: Upload & Options */}
-                <Card className="border-slate-200 lg:col-span-7">
+                <Card className="border-border lg:col-span-7">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-lg">
-                      <UploadCloud className="size-5 text-indigo-600" />
+                      <UploadCloud className="size-5 text-primary" />
                       {t("uploadCardTitle")}
                     </CardTitle>
                   </CardHeader>
@@ -706,7 +708,7 @@ function HomeClientInner({
                       </Label>
                       <div
                         className={cn(
-                          "rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-4 text-center transition hover:border-indigo-400"
+                          "rounded-xl border-2 border-dashed border-border bg-muted/40 p-4 text-center transition hover:border-primary/60"
                         )}
                       >
                         <Input
@@ -716,10 +718,10 @@ function HomeClientInner({
                           multiple
                           accept=".pdf,image/png,image/jpeg,image/webp"
                           onChange={handleFileChange}
-                          className="cursor-pointer bg-white"
+                          className="cursor-pointer bg-background"
                         />
                         {selectedFiles.length > 0 && (
-                          <ul className="mt-3 space-y-1 text-left text-xs text-slate-600">
+                          <ul className="mt-3 space-y-1 text-left text-xs text-muted-foreground">
                             {selectedFiles.map((f) => {
                               const quotedInfo = quote?.files?.find(
                                 (qf) => qf.filename === f.name
@@ -727,12 +729,12 @@ function HomeClientInner({
                               return (
                                 <li
                                   key={`${f.name}-${f.size}`}
-                                  className="flex items-center justify-between rounded-md bg-white px-2.5 py-1.5 ring-1 ring-slate-200"
+                                  className="flex items-center justify-between rounded-md bg-background/85 px-2.5 py-1.5 ring-1 ring-border"
                                 >
-                                  <span className="truncate pr-2 font-medium text-slate-800">
+                                  <span className="truncate pr-2 font-medium text-foreground">
                                     {f.name}
                                   </span>
-                                  <span className="shrink-0 font-mono text-slate-500">
+                                  <span className="shrink-0 font-mono text-muted-foreground">
                                     {quotedInfo
                                       ? `${quotedInfo.pages} pg`
                                       : `${Math.max(1, Math.round(f.size / 1024))} KB`}
@@ -945,10 +947,10 @@ function HomeClientInner({
                 </Card>
 
                 {/* Right Column: Live Price + Payment */}
-                <Card className="border-slate-200 lg:col-span-5">
+                <Card className="border-border lg:col-span-5">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-lg">
-                      <IndianRupee className="size-5 text-indigo-600" />
+                      <IndianRupee className="size-5 text-primary" />
                       {t("paymentMethodTitle")}
                     </CardTitle>
                     <CardDescription>
@@ -959,23 +961,23 @@ function HomeClientInner({
                   </CardHeader>
                   <CardContent className="space-y-5">
                     {quote ? (
-                      <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
+                      <div className="rounded-xl border border-primary/25 bg-primary/8 p-4 dark:bg-primary/15">
                         <div className="flex items-baseline justify-between">
-                          <span className="text-sm font-medium text-slate-700">
+                          <span className="text-sm font-medium text-foreground">
                             Total Payable
                           </span>
-                          <span className="text-2xl font-bold text-indigo-700">
+                          <span className="text-2xl font-bold text-primary">
                             {formatINR(quote.totalAmount)}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-slate-600">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           {quote.billedPages} billed page(s) × {copies} copy(ies)
                           • {colorLabels[colorMode]} • {paperSize} •{" "}
                           {duplexLabels[duplexMode]}
                         </p>
                       </div>
                     ) : (
-                      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-500">
+                      <div className="rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center text-xs text-muted-foreground">
                         {lang === "hi"
                           ? "लाइव कीमत देखने के लिए PDF या फोटो चुनें"
                           : "Upload files on the left to calculate live print cost."}
@@ -1019,8 +1021,8 @@ function HomeClientInner({
                           className={cn(
                             "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition",
                             paymentMethod === "UPI"
-                              ? "border-indigo-600 bg-indigo-50 text-indigo-800 ring-1 ring-indigo-600"
-                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                              ? "border-primary bg-primary/10 text-primary ring-1 ring-primary dark:bg-primary/20 dark:text-indigo-200"
+                              : "border-border bg-background text-foreground hover:bg-muted"
                           )}
                         >
                           <Smartphone className="size-4 shrink-0" />
@@ -1034,8 +1036,8 @@ function HomeClientInner({
                           className={cn(
                             "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition",
                             paymentMethod === "COUNTER"
-                              ? "border-indigo-600 bg-indigo-50 text-indigo-800 ring-1 ring-indigo-600"
-                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                              ? "border-primary bg-primary/10 text-primary ring-1 ring-primary dark:bg-primary/20 dark:text-indigo-200"
+                              : "border-border bg-background text-foreground hover:bg-muted"
                           )}
                         >
                           <Store className="size-4 shrink-0" />
@@ -1049,8 +1051,8 @@ function HomeClientInner({
                           className={cn(
                             "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition sm:col-span-2",
                             paymentMethod === "RAZORPAY"
-                              ? "border-indigo-600 bg-indigo-50 text-indigo-800 ring-1 ring-indigo-600"
-                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                              ? "border-primary bg-primary/10 text-primary ring-1 ring-primary dark:bg-primary/20 dark:text-indigo-200"
+                              : "border-border bg-background text-foreground hover:bg-muted"
                           )}
                         >
                           <CreditCard className="size-4 shrink-0" />
@@ -1071,7 +1073,7 @@ function HomeClientInner({
                       type="button"
                       disabled={!quote || placingOrder || quoting}
                       onClick={handlePlaceOrder}
-                      className="h-10 w-full bg-indigo-600 font-semibold text-white hover:bg-indigo-700"
+                      className="h-10 w-full bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
                     >
                       {placingOrder ? (
                         <>
@@ -1085,28 +1087,30 @@ function HomeClientInner({
 
                     {/* UPI QR & UTR Section */}
                     {createdOrder && createdOrder.paymentMethod === "UPI" && createdOrder.upi && (
-                      <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+                      <div className="space-y-4 rounded-xl border border-emerald-300/70 bg-emerald-50/60 p-4 dark:border-emerald-500/30 dark:bg-emerald-950/25">
                         <div className="flex items-center justify-between">
-                          <span className="text-sm font-semibold text-emerald-950">
+                          <span className="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
                             Order {createdOrder.orderCode}
                           </span>
                           <Badge className="bg-emerald-700 text-white">
                             {formatINR(createdOrder.upi.amount)}
                           </Badge>
                         </div>
-                        <p className="text-xs text-emerald-900">
+                        <p className="text-xs text-emerald-900 dark:text-emerald-200">
                           {t("upiInstructions")}
                         </p>
-                        <div className="flex flex-col items-center gap-3 rounded-lg bg-white p-3 ring-1 ring-emerald-200">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={createdOrder.upi.qrDataUrl}
-                            alt={`UPI QR code for ${createdOrder.upi.upiId}`}
-                            className="size-44 rounded-md object-contain"
-                          />
-                          <div className="text-center text-xs text-slate-600">
+                        <div className="flex flex-col items-center gap-3 rounded-lg bg-background p-3 ring-1 ring-emerald-500/30">
+                          <div className="rounded-lg bg-white p-2 shadow-xs">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={createdOrder.upi.qrDataUrl}
+                              alt={`UPI QR code for ${createdOrder.upi.upiId}`}
+                              className="size-44 rounded-md object-contain"
+                            />
+                          </div>
+                          <div className="text-center text-xs text-muted-foreground">
                             UPI ID:{" "}
-                            <span className="font-mono font-semibold text-slate-900">
+                            <span className="font-mono font-semibold text-foreground">
                               {createdOrder.upi.upiId}
                             </span>
                           </div>
@@ -1129,12 +1133,12 @@ function HomeClientInner({
                               placeholder="e.g. 421987654321"
                               minLength={6}
                               required
-                              className="bg-white"
+                              className="bg-background"
                             />
                             <Button
                               type="submit"
                               disabled={submittingUtr}
-                              className="bg-emerald-700 text-white hover:bg-emerald-800"
+                              className="bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                             >
                               {submittingUtr ? "Saving..." : t("submitUtrBtn")}
                             </Button>
@@ -1142,8 +1146,8 @@ function HomeClientInner({
                         </form>
 
                         {utrMessage && (
-                          <Alert className="border-emerald-300 bg-white text-emerald-900">
-                            <CheckCircle2 className="size-4 text-emerald-600" />
+                          <Alert className="border-emerald-300 bg-background text-emerald-900 dark:border-emerald-500/30 dark:text-emerald-100">
+                            <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
                             <AlertTitle>UTR Recorded</AlertTitle>
                             <AlertDescription>{utrMessage}</AlertDescription>
                           </Alert>
@@ -1152,8 +1156,8 @@ function HomeClientInner({
                     )}
 
                     {createdOrder && createdOrder.paymentMethod === "COUNTER" && (
-                      <Alert className="border-amber-200 bg-amber-50 text-amber-950">
-                        <Clock className="size-4 text-amber-600" />
+                      <Alert className="border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-100">
+                        <Clock className="size-4 text-amber-600 dark:text-amber-400" />
                         <AlertTitle>
                           Counter Order {createdOrder.orderCode} Created
                         </AlertTitle>
@@ -1171,8 +1175,8 @@ function HomeClientInner({
                     {createdOrder &&
                       createdOrder.paymentMethod === "RAZORPAY" &&
                       createdOrder.razorpay && (
-                        <Alert className="border-sky-200 bg-sky-50 text-sky-950">
-                          <CreditCard className="size-4 text-sky-600" />
+                        <Alert className="border-sky-300 bg-sky-50 text-sky-950 dark:border-sky-500/30 dark:bg-sky-950/30 dark:text-sky-100">
+                          <CreditCard className="size-4 text-sky-600 dark:text-sky-400" />
                           <AlertTitle>
                             Razorpay Order {createdOrder.orderCode} Ready
                           </AlertTitle>
@@ -1195,13 +1199,13 @@ function HomeClientInner({
 
       {/* Live Order Tracker Card (visible whenever tracking an order) */}
       {trackedOrderCode && (
-        <Card className="border-slate-200 shadow-xs">
+        <Card className="border-border shadow-xs">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
             <div>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <Printer className="size-5 text-indigo-600" />
+                <Printer className="size-5 text-primary" />
                 {t("orderStatusTitle")}:{" "}
-                <span className="font-mono text-indigo-700">
+                <span className="font-mono text-primary">
                   {trackedOrderCode}
                 </span>
               </CardTitle>
@@ -1236,14 +1240,14 @@ function HomeClientInner({
             {trackedOrder && (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="rounded-lg bg-slate-50 p-3">
-                    <div className="text-xs text-slate-500">Print Status</div>
+                  <div className="rounded-lg border border-border/60 bg-muted/50 p-3">
+                    <div className="text-xs text-muted-foreground">Print Status</div>
                     <div className="mt-1">
                       <StatusBadge status={trackedOrder.print_status} />
                     </div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 p-3">
-                    <div className="text-xs text-slate-500">Payment</div>
+                  <div className="rounded-lg border border-border/60 bg-muted/50 p-3">
+                    <div className="text-xs text-muted-foreground">Payment</div>
                     <div className="mt-1 flex items-center gap-1.5">
                       <Badge variant="secondary" className="text-[11px]">
                         {trackedOrder.payment_method}
@@ -1251,24 +1255,24 @@ function HomeClientInner({
                       <StatusBadge status={trackedOrder.payment_status} />
                     </div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 p-3">
-                    <div className="text-xs text-slate-500">Options</div>
-                    <div className="mt-1 text-xs font-medium text-slate-800">
+                  <div className="rounded-lg border border-border/60 bg-muted/50 p-3">
+                    <div className="text-xs text-muted-foreground">Options</div>
+                    <div className="mt-1 text-xs font-medium text-foreground">
                       {trackedOrder.billed_pages}p × {trackedOrder.copies} •{" "}
                       {trackedOrder.color_mode.toUpperCase()} •{" "}
                       {trackedOrder.paper_size}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 p-3">
-                    <div className="text-xs text-slate-500">Amount</div>
-                    <div className="mt-1 text-sm font-bold text-slate-900">
+                  <div className="rounded-lg border border-border/60 bg-muted/50 p-3">
+                    <div className="text-xs text-muted-foreground">Amount</div>
+                    <div className="mt-1 text-sm font-bold text-foreground">
                       {formatINR(trackedOrder.calculated_amount)}
                     </div>
                   </div>
                 </div>
                 {trackedOrder.hold_reason && (
-                  <Alert className="border-rose-200 bg-rose-50 text-rose-900">
-                    <AlertCircle className="size-4 text-rose-600" />
+                  <Alert className="border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/30 dark:bg-rose-950/35 dark:text-rose-100">
+                    <AlertCircle className="size-4 text-rose-600 dark:text-rose-400" />
                     <AlertTitle>Printer On Hold</AlertTitle>
                     <AlertDescription>
                       {trackedOrder.hold_reason}

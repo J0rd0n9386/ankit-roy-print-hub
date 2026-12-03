@@ -6,7 +6,7 @@ export default function ShopDirectUploadPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-12 text-center text-sm text-slate-500">
+        <div className="py-12 text-center text-sm text-muted-foreground">
           Loading print upload page...
         </div>
       }
