@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
   AlertCircle,
@@ -95,6 +96,7 @@ export default function ShopDashboardPage() {
   const [qrPoster, setQrPoster] = useState<ShopQrPoster | null>(null);
   const [historySearch, setHistorySearch] = useState("");
   const [daysUntilExpiry, setDaysUntilExpiry] = useState<number | null>(null);
+  const [isAgentStale, setIsAgentStale] = useState(false);
 
   const [loadingDash, setLoadingDash] = useState(false);
   const [dashError, setDashError] = useState("");
@@ -113,6 +115,12 @@ export default function ShopDashboardPage() {
         const data = await apiRequest<{shop: ShopProfile}>("/api/shop/me", { token });
         if (active) {
           setShop(data.shop);
+          setIsAgentStale(
+            Boolean(
+              data.shop.agent_last_seen &&
+                Date.now() - Date.parse(data.shop.agent_last_seen) > 120000
+            )
+          );
           if (data.shop.machine_id) setPairKey("");
         }
       } catch { if (active) setConnectMessage("Could not refresh printer status. Check your connection."); }
@@ -215,6 +223,12 @@ export default function ShopDashboardPage() {
         setUserRole(me.user.role);
         setUserName(me.user.name);
         setShop(me.shop);
+        setIsAgentStale(
+          Boolean(
+            me.shop.agent_last_seen &&
+              Date.now() - Date.parse(me.shop.agent_last_seen) > 120000
+          )
+        );
         if (me.shop.expires_at) {
           const expMs = Date.parse(me.shop.expires_at);
           setDaysUntilExpiry(
@@ -262,7 +276,11 @@ export default function ShopDashboardPage() {
         const msg =
           err instanceof Error ? err.message : "Session expired or invalid.";
         setDashError(msg);
-        if (msg.toLowerCase().includes("401") || msg.toLowerCase().includes("token")) {
+        if (
+          msg.toLowerCase().includes("401") ||
+          msg.toLowerCase().includes("token") ||
+          msg.toLowerCase().includes("membership")
+        ) {
           setShopToken("");
         }
       } finally {
@@ -493,8 +511,11 @@ export default function ShopDashboardPage() {
             </div>
             <CardTitle className="text-xl">{t("dashLoginTitle")}</CardTitle>
             <CardDescription>
-              Sign in with your cybercafe mobile and password. Need an invite?
-              Contact Ankit Roy (platform owner).
+              Sign in with your cybercafe mobile and password. New shop?{" "}
+              <Link href="/register/" className="font-semibold text-indigo-600 underline">
+                Register for ₹50/month or redeem a Super Admin code
+              </Link>
+              .
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -502,7 +523,25 @@ export default function ShopDashboardPage() {
               <Alert variant="destructive" className="mb-4">
                 <AlertCircle className="size-4" />
                 <AlertTitle>Sign-In Failed</AlertTitle>
-                <AlertDescription>{loginError}</AlertDescription>
+                <AlertDescription className="space-y-2">
+                  <p>{loginError}</p>
+                  {loginError.toLowerCase().includes("membership") && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Link
+                        href={`/register/?mode=pay&mobile=${encodeURIComponent(loginMobile.trim())}`}
+                        className="inline-flex h-8 items-center rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
+                      >
+                        Pay ₹50/mo Now
+                      </Link>
+                      <Link
+                        href={`/register/?mode=redeem&mobile=${encodeURIComponent(loginMobile.trim())}`}
+                        className="inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                      >
+                        Redeem Super Admin Code
+                      </Link>
+                    </div>
+                  )}
+                </AlertDescription>
               </Alert>
             )}
             <form onSubmit={handleLogin} className="space-y-4">
@@ -632,7 +671,7 @@ export default function ShopDashboardPage() {
                 <Printer className="size-4 text-indigo-600" />
                 {t("printerStatusTitle")}
               </CardDescription>
-              <StatusBadge status={!shop?.agent_last_seen ? "UNPAIRED" : Date.now() - Date.parse(shop.agent_last_seen) > 120000 ? "OFFLINE" : shop.printer_status || "CONNECTED"} />
+              <StatusBadge status={!shop?.agent_last_seen ? "UNPAIRED" : isAgentStale ? "OFFLINE" : shop.printer_status || "CONNECTED"} />
             </div>
             <CardTitle className="text-sm font-semibold text-slate-900">
               {shop?.printer_name || "Connect your shop printer"}
@@ -678,33 +717,56 @@ export default function ShopDashboardPage() {
                 <CalendarClock className="size-4 text-indigo-600" />
                 {t("planExpiryTitle")}
               </CardDescription>
-              {daysUntilExpiry !== null && (
+              {shop?.isFreeTier ? (
                 <Badge
                   variant="outline"
-                  className={cn(
-                    "font-mono text-[11px] font-semibold",
-                    daysUntilExpiry <= 0
-                      ? "border-red-300 bg-red-50 text-red-700"
-                      : daysUntilExpiry <= 7
-                        ? "border-amber-300 bg-amber-50 text-amber-800"
-                        : "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  )}
+                  className="border-emerald-200 bg-emerald-50 font-mono text-[11px] font-semibold text-emerald-700"
                 >
-                  {daysUntilExpiry <= 0
-                    ? "EXPIRED"
-                    : `${daysUntilExpiry}d left`}
+                  FREE FOREVER
                 </Badge>
+              ) : (
+                daysUntilExpiry !== null && (
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "font-mono text-[11px] font-semibold",
+                      daysUntilExpiry <= 0
+                        ? "border-red-300 bg-red-50 text-red-700"
+                        : daysUntilExpiry <= 7
+                          ? "border-amber-300 bg-amber-50 text-amber-800"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    )}
+                  >
+                    {daysUntilExpiry <= 0
+                      ? "EXPIRED"
+                      : `${daysUntilExpiry}d left`}
+                  </Badge>
+                )
               )}
             </div>
             <CardTitle className="text-sm font-semibold text-slate-900">
-              Expires: {shop?.expires_at?.slice(0, 10) ?? "—"}
+              {shop?.isFreeTier
+                ? "Complimentary Lifetime Plan (₹0/mo)"
+                : `Expires: ${shop?.expires_at?.slice(0, 10) ?? "—"}`}
             </CardTitle>
             <CardDescription className="text-xs">
               Shop status: <strong>{shop?.status ?? "ACTIVE"}</strong>
-              {daysUntilExpiry !== null && daysUntilExpiry <= 0
-                ? " — Ordering is blocked until renewed."
-                : " — Accepting customer uploads."}
+              {shop?.isFreeTier
+                ? " — Unlimited free access active."
+                : daysUntilExpiry !== null && daysUntilExpiry <= 0
+                  ? " — Ordering is blocked until renewed (₹50/mo)."
+                  : " — Accepting customer uploads."}
             </CardDescription>
+            {!shop?.isFreeTier && (
+              <div className="pt-2">
+                <Link
+                  href={`/register/?mode=pay&mobile=${encodeURIComponent(shop?.mobile ?? "")}`}
+                  className="inline-flex h-8 items-center rounded-md border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                >
+                  Renew ₹50 / mo →
+                </Link>
+              </div>
+            )}
           </CardHeader>
         </Card>
       </div>

@@ -9,7 +9,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from server.config import ServerSettings
-from server.db import ServerDatabase, generate_unique_shop_slug, utc_now_iso
+from server.db import (
+    ServerDatabase,
+    generate_unique_shop_slug,
+    is_free_tier_shop,
+    utc_now_iso,
+)
 from server.security import (
     generate_opaque_token,
     get_db,
@@ -29,6 +34,7 @@ class CreateShopRequest(BaseModel):
     mobile: str
     city: str = ""
     planDays: int = 30
+    freeForever: bool = False
     rateBw: float = 5.0
     rateColor: float = 10.0
     upiId: str = ""
@@ -40,6 +46,16 @@ class ShopStatusRequest(BaseModel):
 
 class RenewShopRequest(BaseModel):
     days: int = 30
+    freeForever: bool = False
+
+
+class PlatformSettingsRequest(BaseModel):
+    platformUpiId: str = ""
+    platformUpiName: str = "Ankit Roy Print Hub"
+
+
+class RejectPaymentRequest(BaseModel):
+    reason: str = ""
 
 
 class PlanUpsertRequest(BaseModel):
@@ -134,8 +150,8 @@ def create_shop(
     city = body.city.strip()
     if not shop_name or not owner_name or not mobile:
         raise HTTPException(status_code=400, detail="Shop name, owner name, and mobile are required")
-    if body.planDays < 1 or body.planDays > 3650:
-        raise HTTPException(status_code=400, detail="Plan days must be between 1 and 3650")
+    if not body.freeForever and (body.planDays < 0 or body.planDays > 3650):
+        raise HTTPException(status_code=400, detail="Plan days must be between 0 and 3650")
 
     rate_bw = float(validate_rate_decimal(body.rateBw, field_name="rateBw"))
     rate_color = float(validate_rate_decimal(body.rateColor, field_name="rateColor"))
@@ -143,7 +159,12 @@ def create_shop(
 
     now_dt = datetime.now(UTC)
     now = now_dt.isoformat(timespec="seconds")
-    expires_at = (now_dt + timedelta(days=body.planDays)).isoformat(timespec="seconds")
+    if body.freeForever:
+        expires_at = "9999-12-01T00:00:00+00:00"
+    elif body.planDays == 0:
+        expires_at = now
+    else:
+        expires_at = (now_dt + timedelta(days=body.planDays)).isoformat(timespec="seconds")
     invite_expires = (now_dt + timedelta(hours=48)).isoformat(timespec="seconds")
 
     raw_agent_token = generate_opaque_token("agt_")
@@ -287,24 +308,187 @@ def renew_shop_manual(
     _admin: dict = Depends(require_admin),
     db: ServerDatabase = Depends(get_db),
 ) -> dict[str, object]:
-    if body.days < 1 or body.days > 3650:
+    if not body.freeForever and (body.days < 1 or body.days > 3650):
         raise HTTPException(status_code=400, detail="Days must be between 1 and 3650")
     now_dt = datetime.now(UTC)
+    now = now_dt.isoformat(timespec="seconds")
     with db.connect() as conn:
         shop = conn.execute("SELECT expires_at FROM shops WHERE id = ?", (shop_id,)).fetchone()
         if not shop:
             raise HTTPException(status_code=404, detail="Shop not found")
-        try:
-            current_exp = datetime.fromisoformat(shop["expires_at"])
-        except Exception:
-            current_exp = now_dt
-        base_dt = max(now_dt, current_exp)
-        new_exp = (base_dt + timedelta(days=body.days)).isoformat(timespec="seconds")
+        if body.freeForever:
+            new_exp = "9999-12-01T00:00:00+00:00"
+        elif str(shop["expires_at"]).startswith("9999"):
+            new_exp = shop["expires_at"]
+        else:
+            try:
+                current_exp = datetime.fromisoformat(shop["expires_at"])
+                if current_exp.tzinfo is None:
+                    current_exp = current_exp.replace(tzinfo=UTC)
+            except Exception:
+                current_exp = now_dt
+            base_dt = max(now_dt, current_exp)
+            new_exp = (base_dt + timedelta(days=body.days)).isoformat(timespec="seconds")
         conn.execute(
             "UPDATE shops SET expires_at = ?, updated_at = ? WHERE id = ?",
-            (new_exp, now_dt.isoformat(timespec="seconds"), shop_id),
+            (new_exp, now, shop_id),
         )
     return {"success": True, "expiresAt": new_exp}
+
+
+@router.get("/platform-settings")
+def get_admin_platform_settings(
+    _admin: dict = Depends(require_admin),
+    db: ServerDatabase = Depends(get_db),
+    settings: ServerSettings = Depends(get_settings),
+) -> dict[str, object]:
+    with db.connect() as conn:
+        rows = {
+            r["key"]: r["value"]
+            for r in conn.execute("SELECT key, value FROM platform_settings").fetchall()
+        }
+    return {
+        "success": True,
+        "platformUpiId": rows.get("platform_upi_id") or settings.platform_upi_id,
+        "platformUpiName": rows.get("platform_upi_name") or settings.platform_upi_name,
+        "monthlyFeeInr": 50.0,
+        "razorpayEnabled": bool(
+            settings.razorpay_webhook_secret and settings.razorpay_key_id.startswith("rzp_live_")
+        ),
+    }
+
+
+@router.put("/platform-settings")
+def update_admin_platform_settings(
+    body: PlatformSettingsRequest,
+    _admin: dict = Depends(require_admin),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    upi_id = validate_upi_id(body.platformUpiId)
+    upi_name = body.platformUpiName.strip()[:60] or "Ankit Roy Print Hub"
+    now = utc_now_iso()
+    with db.connect() as conn:
+        for k, v in (("platform_upi_id", upi_id), ("platform_upi_name", upi_name)):
+            conn.execute(
+                """
+                INSERT INTO platform_settings (key, value, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at
+                """,
+                (k, v, now),
+            )
+    return {"success": True, "platformUpiId": upi_id, "platformUpiName": upi_name}
+
+
+@router.get("/free-shop-codes")
+def list_free_shop_codes(
+    _admin: dict = Depends(require_admin),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    with db.connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT f.digest, f.code_hint, f.mobile, f.grant_days, f.expires_at,
+                   f.redeemed_at, f.created_at, s.shop_code AS redeemed_shop_code,
+                   s.shop_name AS redeemed_shop_name
+            FROM free_shop_codes f
+            LEFT JOIN shops s ON s.id = f.redeemed_shop_id
+            ORDER BY f.expires_at DESC
+            LIMIT 100
+            """
+        ).fetchall()
+    return {"success": True, "codes": [dict(r) for r in rows]}
+
+
+@router.get("/membership-payments")
+def list_membership_payments(
+    _admin: dict = Depends(require_admin),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    with db.connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT sp.*, s.shop_code, s.shop_slug, s.shop_name, s.mobile, s.expires_at AS shop_expires_at
+            FROM subscription_payments sp
+            JOIN shops s ON s.id = sp.shop_id
+            ORDER BY sp.id DESC
+            LIMIT 100
+            """
+        ).fetchall()
+    return {"success": True, "payments": [dict(r) for r in rows]}
+
+
+@router.post("/membership-payments/{payment_id}/approve")
+def approve_membership_payment(
+    payment_id: int,
+    admin: dict = Depends(require_admin),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    now_dt = datetime.now(UTC)
+    now = now_dt.isoformat(timespec="seconds")
+    with db.connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        pay_row = conn.execute(
+            "SELECT * FROM subscription_payments WHERE id = ?",
+            (payment_id,),
+        ).fetchone()
+        if not pay_row:
+            raise HTTPException(status_code=404, detail="Payment record not found")
+        if pay_row["status"] == "PAID":
+            shop = conn.execute("SELECT expires_at FROM shops WHERE id = ?", (pay_row["shop_id"],)).fetchone()
+            return {"success": True, "expiresAt": shop["expires_at"] if shop else now}
+
+        plan = conn.execute("SELECT days FROM plans WHERE id = ?", (pay_row["plan_id"],)).fetchone()
+        days = int(plan["days"]) if plan else 30
+        shop = conn.execute("SELECT * FROM shops WHERE id = ?", (pay_row["shop_id"],)).fetchone()
+        if not shop:
+            raise HTTPException(status_code=404, detail="Shop not found")
+
+        if is_free_tier_shop(shop):
+            new_exp = shop["expires_at"]
+        else:
+            try:
+                current_exp = datetime.fromisoformat(shop["expires_at"])
+                if current_exp.tzinfo is None:
+                    current_exp = current_exp.replace(tzinfo=UTC)
+            except Exception:
+                current_exp = now_dt
+            new_exp = (max(now_dt, current_exp) + timedelta(days=days)).isoformat(timespec="seconds")
+            conn.execute(
+                "UPDATE shops SET expires_at = ?, updated_at = ? WHERE id = ?",
+                (new_exp, now, shop["id"]),
+            )
+        conn.execute(
+            """
+            UPDATE subscription_payments
+            SET status = 'PAID', verified_at = ?, notes = ?
+            WHERE id = ?
+            """,
+            (now, f"Verified by admin #{admin['id']}", payment_id),
+        )
+    return {"success": True, "expiresAt": new_exp}
+
+
+@router.post("/membership-payments/{payment_id}/reject")
+def reject_membership_payment(
+    payment_id: int,
+    body: RejectPaymentRequest,
+    _admin: dict = Depends(require_admin),
+    db: ServerDatabase = Depends(get_db),
+) -> dict[str, object]:
+    now = utc_now_iso()
+    with db.connect() as conn:
+        cur = conn.execute(
+            """
+            UPDATE subscription_payments
+            SET status = 'REJECTED', notes = ?, verified_at = ?
+            WHERE id = ? AND status != 'PAID'
+            """,
+            (body.reason.strip()[:160] or "UTR could not be verified", now, payment_id),
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Pending payment record not found")
+    return {"success": True}
 
 
 @router.post("/shops/{shop_id}/reset-machine")

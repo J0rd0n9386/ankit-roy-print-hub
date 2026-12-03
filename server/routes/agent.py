@@ -361,7 +361,7 @@ def agent_update_credentials(
 @router.get("/api/agent/plans")
 def get_plans(db: ServerDatabase = Depends(get_db)) -> dict[str, object]:
     with db.connect() as conn:
-        rows = conn.execute("SELECT id, name, days, price, popular FROM plans WHERE is_active = 1 ORDER BY days").fetchall()
+        rows = conn.execute("SELECT id, name, days, price, popular FROM plans WHERE is_active = 1 AND id = 'membership50' ORDER BY days").fetchall()
     return {"plans": [dict(r) for r in rows]}
 
 
@@ -381,6 +381,8 @@ def agent_create_renew_order(
         bind_machine_if_empty=False,
     )
     with db.connect() as conn:
+        if body.planId != "membership50":
+            raise HTTPException(400, "Select the monthly shop membership")
         plan = conn.execute("SELECT * FROM plans WHERE id = ? AND is_active = 1", (body.planId,)).fetchone()
         if not plan:
             raise HTTPException(status_code=404, detail="Subscription plan not found")
@@ -403,6 +405,7 @@ def _apply_subscription_renewal(db: ServerDatabase, rzp_order_id: str, rzp_payme
     now_dt = datetime.now(UTC)
     now = now_dt.isoformat(timespec="seconds")
     with db.connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         sub = conn.execute("SELECT * FROM subscription_payments WHERE rzp_order_id = ?", (rzp_order_id,)).fetchone()
         if not sub:
             raise HTTPException(status_code=404, detail="Renewal order not found")
@@ -416,6 +419,8 @@ def _apply_subscription_renewal(db: ServerDatabase, rzp_order_id: str, rzp_payme
             current_exp = datetime.fromisoformat(shop["expires_at"])
         except Exception:
             current_exp = now_dt
+        if shop["expires_at"].startswith("9999"):
+            return shop["expires_at"]
         new_exp = (max(now_dt, current_exp) + timedelta(days=int(plan["days"]))).isoformat(timespec="seconds")
         conn.execute(
             "UPDATE subscription_payments SET status = 'PAID', rzp_payment_id = ?, verified_at = ? WHERE id = ?",
@@ -448,6 +453,10 @@ def agent_verify_renew_order(
     ):
         raise HTTPException(status_code=400, detail="Invalid Razorpay payment signature")
 
+    with db.connect() as conn:
+        sub = conn.execute("SELECT plan_id FROM subscription_payments WHERE rzp_order_id=?", (body.rzpOrderId,)).fetchone()
+        if sub and sub["plan_id"] == "membership50":
+            raise HTTPException(409, "Awaiting confirmed capture from Razorpay")
     new_exp = _apply_subscription_renewal(db, body.rzpOrderId, body.paymentId)
     return {"success": True, "expiresAt": new_exp}
 
@@ -475,12 +484,15 @@ async def razorpay_webhook(
         if rzp_order_id:
             with db.connect() as conn:
                 sub = conn.execute(
-                    "SELECT id FROM subscription_payments WHERE rzp_order_id = ?", (rzp_order_id,)
+                    "SELECT id, plan_id FROM subscription_payments WHERE rzp_order_id = ?", (rzp_order_id,)
                 ).fetchone()
                 cust_order = conn.execute(
                     "SELECT id, shop_id, order_code FROM orders WHERE rzp_order_id = ?", (rzp_order_id,)
                 ).fetchone()
             if sub:
+                if sub["plan_id"] == "membership50" and (pay_entity.get("status") != "captured" or
+                        pay_entity.get("amount") != 5000 or pay_entity.get("currency") != "INR" or not rzp_payment_id):
+                    raise HTTPException(400, "Membership capture does not match order")
                 _apply_subscription_renewal(db, rzp_order_id, rzp_payment_id)
             elif cust_order:
                 with db.connect() as conn:

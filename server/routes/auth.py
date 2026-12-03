@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
 from server.config import ServerSettings
-from server.db import ServerDatabase, utc_now_iso
+from server.db import ServerDatabase, is_free_tier_shop, utc_now_iso
 from server.security import (
     SlidingWindowRateLimiter,
     get_current_user,
@@ -30,15 +30,6 @@ class LoginRequest(BaseModel):
 class SetupPasswordRequest(BaseModel):
     token: str
     password: str
-
-
-@router.post("/api/register-shop")
-def disabled_public_register_shop() -> None:
-    """Public self-registration is disabled under Section 1.1 invite-only governance."""
-    raise HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail="Public shop registration is disabled. Please request an invite from the Ankit Roy Print administrator.",
-    )
 
 
 def _client_key(request: Request, phone: str) -> str:
@@ -91,6 +82,9 @@ def shop_login(
         shop = conn.execute("SELECT * FROM shops WHERE id = ?", (user["shop_id"],)).fetchone()
     if not shop:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Associated shop not found")
+
+    if not is_free_tier_shop(shop) and shop["expires_at"] <= utc_now_iso():
+        raise HTTPException(402, "Membership expired or unpaid. Open /register/ to pay ₹50/mo or redeem a Super Admin code.")
 
     session_token = sign_payload(
         {"uid": user["id"], "role": user["role"], "shop_id": shop["id"]},

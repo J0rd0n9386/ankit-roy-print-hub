@@ -30,6 +30,8 @@ class ServerSettings:
     agent_download_url: str
     agent_sha256: str
     agent_update_signature: str = ""
+    platform_upi_id: str = ""
+    platform_upi_name: str = "Ankit Roy Print Hub"
 
 
 def load_settings() -> ServerSettings:
@@ -82,4 +84,6 @@ def load_settings() -> ServerSettings:
         agent_download_url=os.environ.get("AGENT_DOWNLOAD_URL", "").strip(),
         agent_sha256=os.environ.get("AGENT_SHA256", "").strip().lower(),
         agent_update_signature=os.environ.get("AGENT_UPDATE_SIGNATURE", "").strip(),
+        platform_upi_id=os.environ.get("PLATFORM_UPI_ID", "").strip(),
+        platform_upi_name=os.environ.get("PLATFORM_UPI_NAME", "Ankit Roy Print Hub").strip() or "Ankit Roy Print Hub",
     )

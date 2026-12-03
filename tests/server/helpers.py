@@ -44,6 +44,8 @@ def create_onboarded_shop(
         json={"token": created["inviteToken"], "password": password},
     )
     assert setup_resp.status_code == 200, setup_resp.text
+    code = client.post("/api/admin/free-shop-code", headers={"Authorization": f"Bearer {admin_token}"}, json={"mobile":mobile}).json()["code"]
+    assert client.post("/api/membership/redeem", json={"mobile":mobile,"password":password,"code":code}).status_code == 200
     shop_token = setup_resp.json()["token"]
     return {
         "shopId": created["shop"]["id"],

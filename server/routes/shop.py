@@ -8,11 +8,11 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
 from server.config import ServerSettings
-from server.db import ServerDatabase, utc_now_iso
+from server.db import ServerDatabase, is_free_tier_shop, utc_now_iso
 from server.security import (
+    generate_opaque_token,
     get_db,
     get_settings,
-    generate_opaque_token,
     hash_opaque_token,
     hash_password,
     require_shop_member,
@@ -87,6 +87,7 @@ def shop_dashboard_profile(
 
     shop_dict = dict(shop)
     shop_dict.pop("agent_token_hash", None)
+    shop_dict["isFreeTier"] = is_free_tier_shop(shop)
     return {
         "success": True,
         "user": user,

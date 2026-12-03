@@ -445,6 +445,12 @@ function HomeClientInner({
                   <Store className="mr-2 size-4" aria-hidden="true" />
                   {t("navDashboard")}
                 </Link>
+                <Link
+                  href="/register/"
+                  className="inline-flex h-9 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-4 text-sm font-medium text-emerald-100 transition hover:bg-emerald-500/25"
+                >
+                  Register Cybercafe (₹50/mo)
+                </Link>
               </div>
             </div>
           </section>

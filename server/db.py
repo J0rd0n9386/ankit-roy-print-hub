@@ -18,6 +18,10 @@ def utc_now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+def is_free_tier_shop(shop) -> bool:
+    return str(shop["expires_at"]).startswith("9999")
+
+
 def slugify_shop_name(name: str, fallback: str = "") -> str:
     cleaned = re.sub(r"[^a-z0-9]+", "-", (name or "").strip().lower()).strip("-")
     if not cleaned:
@@ -104,6 +108,8 @@ class ServerDatabase:
                     created_at TEXT NOT NULL
                 );
 
+                CREATE TABLE IF NOT EXISTS platform_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS free_shop_codes(digest TEXT PRIMARY KEY,mobile TEXT NOT NULL,issued_by INTEGER REFERENCES users(id),expires_at TEXT NOT NULL,redeemed_at TEXT,redeemed_shop_id INTEGER REFERENCES shops(id),created_at TEXT,code_hint TEXT,grant_days INTEGER DEFAULT 0);
                 CREATE TABLE IF NOT EXISTS shop_invites (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
@@ -213,6 +219,14 @@ class ServerDatabase:
                 CREATE INDEX IF NOT EXISTS idx_rate_audit_shop ON rate_audit_logs(shop_id, changed_at);
                 """
             )
+            for table, columns in {
+                "subscription_payments": {"payment_method":"TEXT DEFAULT 'RAZORPAY'", "upi_utr":"TEXT DEFAULT ''","notes":"TEXT DEFAULT ''"},
+                "free_shop_codes": {"code_hint":"TEXT","grant_days":"INTEGER DEFAULT 0","created_at":"TEXT","redeemed_shop_id":"INTEGER REFERENCES shops(id)"}
+            }.items():
+                existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+                for name, definition in columns.items():
+                    if name not in existing:
+                        conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
             existing_cols = {
                 row["name"]
                 for row in conn.execute("PRAGMA table_info(shops)").fetchall()
@@ -247,6 +261,7 @@ class ServerDatabase:
     def seed_defaults(self, *, admin_mobile: str, admin_password: str, admin_name: str) -> None:
         now = utc_now_iso()
         plans = [
+            ("membership50","Monthly shop membership",30,50.0,0),
             ("1m", "1 Month / 1 महीना", 30, 199.0, 0),
             ("3m", "3 Months / 3 महीने", 90, 499.0, 1),
             ("6m", "6 Months / 6 महीने", 180, 899.0, 0),

@@ -69,6 +69,8 @@ def test_live_server_web_pages_and_agent_upi_e2e(tmp_path: Path) -> None:
             "/",
             "/p/ARP-1001",
             "/p/ankit-roy-demo/",
+            "/register/",
+            "/register.html",
             "/dashboard/",
             "/dashboard.html",
             "/admin/",

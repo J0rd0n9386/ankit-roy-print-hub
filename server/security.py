@@ -16,7 +16,7 @@ from argon2.exceptions import VerifyMismatchError
 from fastapi import Depends, HTTPException, Request, status
 
 from server.config import ServerSettings
-from server.db import ServerDatabase
+from server.db import ServerDatabase, is_free_tier_shop, utc_now_iso
 
 _HASHER = PasswordHasher()
 
@@ -124,6 +124,11 @@ def get_current_user(
         ).fetchone()
     if not user or not user["is_active"]:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account disabled or missing")
+    if user["shop_id"]:
+        with db.connect() as conn:
+            shop = conn.execute("SELECT shop_code, shop_slug, expires_at FROM shops WHERE id=?", (user["shop_id"],)).fetchone()
+        if not shop or (not is_free_tier_shop(shop) and shop["expires_at"] <= utc_now_iso()):
+            raise HTTPException(402, "Shop membership requires renewal")
     return dict(user)
 
 
@@ -166,6 +171,8 @@ def authenticate_agent(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shop not found")
         if not hmac.compare_digest(shop["agent_token_hash"], hash_opaque_token(clean_token)):
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid agent token")
+        if not is_free_tier_shop(shop) and shop["expires_at"] <= utc_now_iso():
+            raise HTTPException(402, "Shop membership requires renewal")
         bound_machine = str(shop["machine_id"] or "").strip()
         if bound_machine and clean_machine and bound_machine != clean_machine:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="License locked to another machine")

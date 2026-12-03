@@ -22,9 +22,9 @@ def test_dashboard_pairing_reports_printer(client: TestClient) -> None:
     assert client.post("/api/shop/pair-agent", headers=headers).status_code == 409
 
 
-def test_public_register_disabled_and_invite_single_use(client: TestClient) -> None:
+def test_incomplete_registration_rejected_and_invite_single_use(client: TestClient) -> None:
     pub = client.post("/api/register-shop", json={"shopName": "Rogue Cafe"})
-    assert pub.status_code == 403
+    assert pub.status_code == 422
 
     adm_tok = admin_login(client)
     shop = create_onboarded_shop(client, adm_tok, shop_name="Cafe A", mobile="9000000001")

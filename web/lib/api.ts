@@ -146,6 +146,48 @@ export interface ShopProfile {
   printer_status?: string;
   printer_message?: string;
   agent_last_seen?: string;
+  isFreeTier?: boolean;
+}
+
+export interface MembershipConfig {
+  success: boolean;
+  monthlyFeeInr: number;
+  durationDays: number;
+  razorpayEnabled: boolean;
+  upiEnabled: boolean;
+  platformUpiId: string;
+  platformUpiName: string;
+  freeShopSlug: string;
+}
+
+export interface FreeShopCodeRow {
+  digest: string;
+  code_hint: string;
+  mobile: string;
+  grant_days: number;
+  expires_at: string;
+  redeemed_at?: string | null;
+  created_at?: string;
+  redeemed_shop_code?: string | null;
+  redeemed_shop_name?: string | null;
+}
+
+export interface AdminMembershipPayment {
+  id: number;
+  shop_id: number;
+  shop_code: string;
+  shop_slug: string;
+  shop_name: string;
+  mobile: string;
+  plan_id: string;
+  rzp_order_id: string;
+  amount: number;
+  payment_method: string;
+  upi_utr?: string;
+  status: string;
+  notes?: string;
+  created_at: string;
+  verified_at?: string;
 }
 
 export interface ShopQrPoster {

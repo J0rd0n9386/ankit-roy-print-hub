@@ -79,6 +79,12 @@ const DICT = {
     createShopTitle: "Add New Cybercafe (Invite-Only)",
     setupTitle: "Activate Your Shop Account",
     setupSubtitle: "Set your shopkeeper login password to access the dashboard and Windows Print Agent.",
+    regTitle: "Cybercafe Registration & Membership",
+    regSubtitle: "Cyberzone Daily Use is active free. New shops register here and activate access for ₹50/month or with a Super Admin free code.",
+    regTabNew: "1. Register Shop",
+    regTabPay: "2. Pay ₹50 / Renew",
+    regTabCode: "3. Super Admin Code",
+    regPlanBadge: "₹50 / Month • Full SaaS Access",
   },
   hi: {
     brand: "Ankit Roy Print",
@@ -154,6 +160,12 @@ const DICT = {
     createShopTitle: "नई दुकान जोड़ें (इनवाइट-ओनली)",
     setupTitle: "अपना शॉप अकाउंट सक्रिय करें",
     setupSubtitle: "डैशबोर्ड और विंडोज़ प्रिंट एजेंट के लिए अपना पासवर्ड सेट करें।",
+    regTitle: "नई दुकान रजिस्ट्रेशन व मेंबरशिप",
+    regSubtitle: "Cyberzone निःशुल्क है। अन्य साइबरकैफे यहां रजिस्टर करें और ₹50/माह भुगतान या सुपर एडमिन कोड से सेवा चालू करें।",
+    regTabNew: "1. दुकान रजिस्टर करें",
+    regTabPay: "2. ₹50 भुगतान / रिन्यू",
+    regTabCode: "3. सुपर एडमिन कोड",
+    regPlanBadge: "₹50 / माह • पूरा क्लाउड प्रिंट पैक",
   },
 } as const;
 

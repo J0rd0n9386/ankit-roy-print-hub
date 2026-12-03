@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from server.config import ServerSettings, load_settings
 from server.db import ServerDatabase
-from server.routes import admin, agent, auth, public, shop
+from server.routes import admin, agent, auth, membership, public, shop
 from server.services.files import purge_expired_files
 from server.services.ws_hub import AgentWebSocketHub
 
@@ -72,6 +72,7 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
     app.state.db = db
     app.state.ws_hub = hub
 
+    app.include_router(membership.router)
     app.include_router(auth.router)
     app.include_router(admin.router)
     app.include_router(shop.router)
@@ -112,7 +113,7 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
                     return FileResponse(candidate, media_type="text/plain; charset=utf-8")
                 return FileResponse(next_out_dir / slug / "index.txt", media_type="text/plain; charset=utf-8")
 
-    for page_slug in ("dashboard", "admin", "setup-account", "p"):
+    for page_slug in ("dashboard", "admin", "setup-account", "p", "register"):
         page_file = (
             next_out_dir / page_slug / "index.html"
             if use_next
