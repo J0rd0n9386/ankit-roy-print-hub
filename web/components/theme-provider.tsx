@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -15,12 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Kbd } from "@/components/ui/kbd"
 import { Toaster } from "@/components/ui/toast"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { TooltipProvider } from "@/components/ui/tooltip"
 
 const EMPTY_SUB = () => () => {}
 
@@ -111,50 +107,43 @@ function ThemeToggle() {
 
   return (
     <DropdownMenu>
-      <Tooltip>
-        <DropdownMenuTrigger
-          render={
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="Toggle color theme"
-                  className="border-border/80 bg-background/70 hover:bg-accent"
-                />
-              }
-            />
-          }
-        >
-          {currentIcon}
-        </DropdownMenuTrigger>
-        <TooltipContent side="bottom">
-          <span>Switch Theme</span>
-          <Kbd>D</Kbd>
-        </TooltipContent>
-      </Tooltip>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            aria-label="Toggle color theme"
+            title="Switch Theme (D)"
+            className="border-border/80 bg-background/70 hover:bg-accent"
+          />
+        }
+      >
+        {currentIcon}
+      </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuLabel className="flex items-center justify-between">
-          <span>Appearance</span>
-          <Kbd>D</Kbd>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => setTheme("light")}>
-          <Sun className="size-4 text-amber-500" />
-          <span>Light</span>
-          {mounted && theme === "light" && <Check className="ml-auto size-4" />}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme("dark")}>
-          <Moon className="size-4 text-indigo-400" />
-          <span>Dark</span>
-          {mounted && theme === "dark" && <Check className="ml-auto size-4" />}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme("system")}>
-          <Monitor className="size-4 text-muted-foreground" />
-          <span>System</span>
-          {mounted && theme === "system" && <Check className="ml-auto size-4" />}
-        </DropdownMenuItem>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex items-center justify-between">
+            <span>Appearance</span>
+            <Kbd>D</Kbd>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => setTheme("light")}>
+            <Sun className="size-4 text-amber-500" />
+            <span>Light</span>
+            {mounted && theme === "light" && <Check className="ml-auto size-4" />}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setTheme("dark")}>
+            <Moon className="size-4 text-indigo-400" />
+            <span>Dark</span>
+            {mounted && theme === "dark" && <Check className="ml-auto size-4" />}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setTheme("system")}>
+            <Monitor className="size-4 text-muted-foreground" />
+            <span>System</span>
+            {mounted && theme === "system" && <Check className="ml-auto size-4" />}
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )
