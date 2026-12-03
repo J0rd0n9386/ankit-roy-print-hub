@@ -156,3 +156,10 @@
     @apply font-sans;
     }
 }
+@media screen {
+  body { background: radial-gradient(ellipse at 85% 0%, #e8eafd 0, transparent 42rem), #f4f6fa; }
+  main [data-slot="card"] { border-radius: 1rem; --card-spacing: clamp(1rem,2vw,1.45rem); box-shadow: 0 1px 3px #1526470c, 0 8px 28px -18px #18294d50; }
+  main [data-slot="card-title"], main h1 { letter-spacing: -.035em; }
+  main [data-slot="tabs-list"] { max-width: 100%; overflow-x: auto; }
+  :where(a, button, input, select):focus-visible { outline: 2px solid #6153c9; outline-offset: 3px; }
+}

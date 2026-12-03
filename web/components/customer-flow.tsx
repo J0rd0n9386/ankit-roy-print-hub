@@ -432,7 +432,7 @@ function HomeClientInner({
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <a
-                  href={`/p/${encodeURIComponent((shopLookupInput || "ARP-1001").trim())}`}
+                  href={`/p/${encodeURIComponent((shopLookupInput || "cyberzone").trim())}`}
                   className="inline-flex h-9 items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-500"
                 >
                   <QrCode className="mr-2 size-4" aria-hidden="true" />

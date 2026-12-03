@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Languages, Printer, Store, UploadCloud } from "lucide-react";
+import { Menu, UserPlus, Languages, Printer, Store, UploadCloud } from "lucide-react";
 
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function Navbar() {
   const pathname = usePathname();
-  const { t, toggleLang } = useI18n();
+  const { t, lang, toggleLang } = useI18n();
 
   const isShopRoute = pathname.startsWith("/dashboard");
   const isCustomerRoute =
@@ -29,24 +30,25 @@ export function Navbar() {
       icon: Store,
       active: isShopRoute,
     },
+    { href: "/register/", label: lang === "hi" ? "दुकान पंजीकरण" : "Register shop", icon: UserPlus, active: pathname.startsWith("/register") },
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md print:hidden">
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-slate-950 backdrop-blur-md print:hidden">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
         <Link
           href="/"
           prefetch={false}
-          className="flex items-center gap-2.5 text-slate-900 transition-opacity hover:opacity-85"
+          className="flex items-center gap-2.5 text-white transition-opacity hover:opacity-85"
         >
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
             <Printer className="size-5" aria-hidden="true" />
           </span>
           <span className="flex flex-col leading-tight">
             <span className="text-sm font-bold tracking-tight sm:text-base">
-              {t("brand")}
+              Ankit Roy Print Hub
             </span>
-            <span className="text-[11px] font-medium text-slate-500">
+            <span className="text-[11px] font-medium text-slate-300">
               {t("tagline")}
             </span>
           </span>
@@ -62,10 +64,10 @@ export function Navbar() {
               href={href}
               prefetch={false}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm",
+                "hidden md:inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm",
                 active
                   ? "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  : "text-slate-200 hover:bg-slate-800 hover:text-white"
               )}
             >
               <Icon className="size-3.5 sm:size-4" aria-hidden="true" />
@@ -73,6 +75,12 @@ export function Navbar() {
             </Link>
           ))}
 
+          <DropdownMenu>
+            <DropdownMenuTrigger aria-label={lang === "hi" ? "मेन्यू" : "Navigation menu"} className="rounded-lg p-2 text-white md:hidden"><Menu size={20}/></DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-48">
+              {navItems.map(({href,label,icon:Icon}) => <DropdownMenuItem key={href} render={<a href={href}/>}><Icon/>{label}</DropdownMenuItem>)}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button
             type="button"
             variant="outline"

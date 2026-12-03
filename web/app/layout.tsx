@@ -15,7 +15,7 @@ const fontMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ankit Roy Print — Cloud QR Print SaaS",
+  title: "Ankit Roy Print Hub",
   description:
     "Scan QR, upload PDFs, pay via UPI QR or counter, and print automatically at cybercafes using Ankit Roy Print.",
 };
@@ -52,11 +52,10 @@ export default function RootLayout({
               <footer className="border-t border-slate-200/80 bg-white py-5 text-center text-xs text-slate-500 print:hidden">
                 <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row">
                   <span>
-                    Ankit Roy Print SaaS — Invite-only Multi-Tenant Cloud Print
-                    Platform
+                    Ankit Roy Print Hub
                   </span>
                   <span>
-                    Desktop print engine powered by SumatraPDF 3.6.1 (GPLv3)
+                    <a href="/register/" className="underline underline-offset-4">Shop registration</a>
                   </span>
                 </div>
               </footer>

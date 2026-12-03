@@ -128,3 +128,10 @@ pre.license-box {
   background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;
   padding: 12px; font-size: 12px; white-space: pre-wrap; color: var(--muted);
 }
+
+:root { --primary:#5545b8; --primary-hover:#493aa1; --bg:#101628; --surface:#192238; --surface-alt:#222f49; }
+body.light { --primary:#5142ad; --primary-hover:#40318e; }
+.card { border-radius:16px; box-shadow:0 6px 24px -14px #0b102d55; }
+.topbar { border-top:3px solid var(--primary); }
+:where(button,select,input):focus-visible { outline:2px solid #9388ff; outline-offset:3px; }
+@media (max-width:720px) { .grid-2 { grid-template-columns:minmax(0,1fr); } .topbar { flex-wrap:wrap; } }

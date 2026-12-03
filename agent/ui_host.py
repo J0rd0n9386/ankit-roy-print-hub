@@ -16,10 +16,9 @@ from agent.config import ConfigStore, validate_rate
 from agent.local_db import LocalDatabase
 from agent.paths import AgentPaths
 from agent.printer import (
-    check_printer_health,
     auto_select_printer,
+    check_printer_health,
     discover_printers,
-    get_installed_printers,
     print_pdf,
     select_printer_for_job,
 )
