@@ -40,11 +40,11 @@ services:
       - key: BOOTSTRAP_SHOP_FREE_DAYS
         value: "30"
       - key: AGENT_DOWNLOAD_URL
-        value: https://github.com/J0rd0n9386/ankit-roy-print-hub/releases/download/v2.0.0/Ankit_Roy_Print_Agent.zip
+        value: https://github.com/J0rd0n9386/ankit-roy-print-hub/releases/download/v2.0.1/Ankit_Roy_Print_Agent.zip
       - key: AGENT_RELEASE_VERSION
-        value: 2.0.0
+        value: 2.0.1
       - key: AGENT_SHA256
-        value: 40ddd238aaa6d9e16a1d945beb68e878c1ea5a769c687171dcf79eb32167ac01
+        value: 541a05667c60c76da67c314e99a839920fe22e875aaa732ebb27d2f2b8c2646f
       - key: AGENT_UPDATE_SIGNATURE
         sync: false
       - key: PLATFORM_UPI_ID

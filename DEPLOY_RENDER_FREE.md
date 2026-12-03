@@ -27,10 +27,10 @@ Run **Ankit Roy Print Hub** 24x7 for **₹0 / $0 (no credit card required)** usi
 
 ## Step 2: Verify `Ankit_Roy_Print_Agent.zip` on GitHub Releases
 
-`Ankit_Roy_Print_Agent.zip` (38 MB) is published on **GitHub Releases (`v2.0.0`)** and `render.yaml` already pre-populates `AGENT_DOWNLOAD_URL` and `AGENT_SHA256` pointing directly to:
+`Ankit_Roy_Print_Agent.zip` (38 MB) is published on **GitHub Releases (`v2.0.1`)** and `render.yaml` already pre-populates `AGENT_DOWNLOAD_URL` and `AGENT_SHA256` pointing directly to:
 
 ```text
-https://github.com/J0rd0n9386/ankit-roy-print-hub/releases/download/v2.0.0/Ankit_Roy_Print_Agent.zip
+https://github.com/J0rd0n9386/ankit-roy-print-hub/releases/download/v2.0.1/Ankit_Roy_Print_Agent.zip
 ```
 
 When updating the Windows agent in the future, upload a new release asset on GitHub **Releases** and update `AGENT_DOWNLOAD_URL`, `AGENT_RELEASE_VERSION`, and `AGENT_SHA256` in Render Environment variables so downloads never consume Render's free 100 GB/month egress bandwidth.
@@ -53,7 +53,7 @@ When updating the Windows agent in the future, upload a new release asset on Git
    - `ADMIN_PASSWORD`: A strong unique password (do **not** use `ChangeMeAdmin!123`)
    - `ADMIN_NAME`: `Ankit Roy`
    - *(Optional initial free shop bootstrap on first DB startup)* `BOOTSTRAP_SHOP_NAME`, `BOOTSTRAP_SHOP_OWNER`, `BOOTSTRAP_SHOP_MOBILE`, `BOOTSTRAP_SHOP_PASSWORD`, `BOOTSTRAP_SHOP_FREE_DAYS` (`30`)
-   - `AGENT_DOWNLOAD_URL`: Pre-populated to GitHub Release `v2.0.0`
+   - `AGENT_DOWNLOAD_URL`: Pre-populated to GitHub Release `v2.0.1`
    - `BASE_URL`: Wait until Render assigns your URL (e.g., `https://ankit-roy-print.onrender.com`), or leave blank initially (the server falls back automatically to Render's `RENDER_EXTERNAL_URL`), then set `BASE_URL` explicitly in **Environment** -> **Save Changes**.
    - *(Optional)* `PLATFORM_UPI_ID`: Your UPI ID for ₹50/mo cybercafe memberships.
 5. Verify deployment:
