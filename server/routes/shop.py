@@ -98,14 +98,22 @@ def shop_dashboard_profile(
 
 
 @router.post("/pair-agent")
-def pair_agent(response: Response, user: dict = Depends(require_shopkeeper),
+def pair_agent(response: Response, replace: bool = False, user: dict = Depends(require_shopkeeper),
                db: ServerDatabase = Depends(get_db)) -> dict[str, str]:
     token = generate_opaque_token("agt_")
     with db.connect() as conn:
-        changed = conn.execute(
-            "UPDATE shops SET agent_token_hash=? WHERE id=? AND machine_id=''",
-            (hash_opaque_token(token), user["shop_id"]),
-        )
+        if replace:
+            changed = conn.execute(
+                """UPDATE shops SET agent_token_hash=?, machine_id='',
+                   agent_last_seen='', printer_name='', printer_status='OFFLINE',
+                   printer_message='', updated_at=? WHERE id=?""",
+                (hash_opaque_token(token), utc_now_iso(), user["shop_id"]),
+            )
+        else:
+            changed = conn.execute(
+                "UPDATE shops SET agent_token_hash=? WHERE id=? AND machine_id=''",
+                (hash_opaque_token(token), user["shop_id"]),
+            )
         if not changed.rowcount:
             raise HTTPException(409, "A PC is already paired. Open its Print Agent to reconnect.")
     response.headers["Cache-Control"] = "no-store"

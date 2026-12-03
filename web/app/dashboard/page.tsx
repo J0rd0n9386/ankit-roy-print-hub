@@ -137,7 +137,6 @@ export default function ShopDashboardPage() {
                 Date.now() - Date.parse(data.shop.agent_last_seen) > 120000
             )
           );
-          if (data.shop.machine_id) setPairKey("");
         }
       } catch { if (active) setConnectMessage("Could not refresh printer status. Check your connection."); }
     }, 15000);
@@ -713,9 +712,10 @@ export default function ShopDashboardPage() {
               <div><strong>2. Pair this PC</strong><p className="text-muted-foreground">In Shop Login, paste this Cloud Server URL. Under “Connect with Shop ID &amp; Token”, enter the Shop ID and agent token.</p>
                 <label className="mt-2 block text-xs font-medium">Cloud Server URL<Input className="mt-1 bg-background" readOnly value={new URL(apiUrl("/"), window.location.origin).origin} onFocus={e => e.target.select()} /></label>
                 <label className="mt-2 block text-xs font-medium">Shop ID<Input className="mt-1 bg-background" readOnly value={shop?.shop_code || ""} onFocus={e => e.target.select()} /></label>
-                {shop?.machine_id ? (
-                  <p className="mt-2 text-xs text-muted-foreground">A shop PC is paired. Open its agent to reconnect.</p>
-                ) : userRole === "SHOPKEEPER" ? pairKey ? (
+                {shop?.machine_id && !pairKey && (
+                  <p className="mt-2 text-xs text-muted-foreground">A PC is already paired. If you lost its token, generate a replacement to connect again.</p>
+                )}
+                {userRole === "SHOPKEEPER" ? pairKey ? (
                   <>
                     <label className="mt-2 block text-xs font-medium">
                       Agent token
@@ -732,17 +732,20 @@ export default function ShopDashboardPage() {
                   </>
                 ) : (
                   <Button className="mt-2" disabled={pairBusy} onClick={async () => {
+                    if (shop?.machine_id && !window.confirm("Replace the existing pairing? The old token will stop working. Connect your PC using the new token.")) return;
                     setPairBusy(true);
                     setConnectMessage("");
                     try {
-                      const result = await apiRequest<{ agentToken: string }>("/api/shop/pair-agent", { method: "POST", token });
+                      const result = await apiRequest<{ agentToken: string }>(`/api/shop/pair-agent${shop?.machine_id ? "?replace=true" : ""}`, { method: "POST", token });
                       setPairKey(result.agentToken);
+                      setConnectMessage("Copy this token into the Windows agent, then click Connect Agent.");
+                      setShop(current => current ? { ...current, machine_id: "" } : current);
                     } catch (err) {
                       setConnectMessage(err instanceof Error ? err.message : "Could not generate an agent token.");
                     } finally {
                       setPairBusy(false);
                     }
-                  }}>{pairBusy ? "Generating…" : "Generate agent token"}</Button>
+                  }}>{pairBusy ? "Generating…" : shop?.machine_id ? "Generate replacement token" : "Generate agent token"}</Button>
                 ) : (
                   <p className="mt-2 text-xs text-muted-foreground">Ask the shop owner to pair this PC.</p>
                 )}

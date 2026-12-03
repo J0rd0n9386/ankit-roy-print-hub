@@ -21,6 +21,20 @@ def test_dashboard_pairing_reports_printer(client: TestClient) -> None:
     assert profile["printer_name"] == "Counter printer" and profile["agent_last_seen"]
     assert client.post("/api/shop/pair-agent", headers=headers).status_code == 409
 
+    replacement = client.post("/api/shop/pair-agent?replace=true", headers=headers)
+    assert replacement.status_code == 200
+    assert replacement.headers["cache-control"] == "no-store"
+    new_key = replacement.json()["agentToken"]
+    assert new_key != key
+    old_heartbeat = {"shopId": shop["shopCode"], "token": key, "machineId": "shop-pc"}
+    assert client.post("/api/agent/heartbeat", json=old_heartbeat).status_code == 401
+    profile = client.get("/api/shop/me", headers=headers).json()["shop"]
+    assert profile["machine_id"] == ""
+    assert profile["agent_last_seen"] == ""
+    assert client.post("/api/agent/heartbeat", json={
+        "shopId": shop["shopCode"], "token": new_key, "machineId": "replacement-pc",
+    }).status_code == 200
+
 
 def test_incomplete_registration_rejected_and_invite_single_use(client: TestClient) -> None:
     pub = client.post("/api/register-shop", json={"shopName": "Rogue Cafe"})
