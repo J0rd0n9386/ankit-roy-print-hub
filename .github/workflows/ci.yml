@@ -45,19 +45,3 @@ jobs:
           path: dist/Ankit_Roy_Print_Agent.zip
           if-no-files-found: error
 
-  publish-agent:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: windows-print-agent
-          run-id: 47091595603
-          github-token: ${{ github.token }}
-      - name: Publish verified Windows agent
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload v2.0.1 Ankit_Roy_Print_Agent.zip --repo ${{ github.repository }} --clobber
