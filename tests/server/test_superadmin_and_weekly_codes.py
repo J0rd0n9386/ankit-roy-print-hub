@@ -80,6 +80,45 @@ def test_bootstrap_cyberzone_one_month_free_without_payment(
         assert pub.json()["shop"]["shopName"] == "cyberzone"
 
 
+def test_admin_migration_frees_cyberzone_mobile_when_email_enabled(
+    test_settings: ServerSettings, tmp_path: Path
+) -> None:
+    db_file = tmp_path / "migrate_admin.db"
+    old_cfg = replace(
+        test_settings,
+        database_path=db_file,
+        admin_mobile="8578819439",
+        admin_password="OldAdminPassword!1",
+    )
+    with TestClient(create_app(old_cfg)):
+        pass
+
+    new_cfg = replace(
+        test_settings,
+        database_path=db_file,
+        admin_email="owner@example.com",
+        admin_mobile="admin:owner@example.com",
+        admin_password="NewAdminPassword!1",
+        bootstrap_shop_name="cyberzone",
+        bootstrap_shop_owner="Ravi",
+        bootstrap_shop_mobile="8578819439",
+        bootstrap_shop_password="SampleShopPass!1",
+        bootstrap_shop_free_days=30,
+    )
+    with TestClient(create_app(new_cfg)) as c:
+        adm = c.post(
+            "/api/admin/login",
+            json={"identifier": "owner@example.com", "password": "NewAdminPassword!1"},
+        )
+        assert adm.status_code == 200
+        shop = c.post(
+            "/api/shop/login",
+            json={"phone": "8578819439", "password": "SampleShopPass!1"},
+        )
+        assert shop.status_code == 200
+        assert shop.json()["shop"]["shopName"] == "cyberzone"
+
+
 def test_weekly_free_code_generation_redemption_and_rotation(
     client: TestClient, test_settings: ServerSettings
 ) -> None:

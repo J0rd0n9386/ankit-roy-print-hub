@@ -889,6 +889,14 @@ class ServerDatabase:
                             "UPDATE users SET password_hash = ? WHERE id = ?",
                             (_HASHER.hash(admin_password), existing_admin["id"]),
                         )
+                boot_mobile = str((bootstrap_shop or {}).get("mobile") or "").strip()
+                if boot_mobile and existing_admin["mobile"] == boot_mobile and clean_email:
+                    fallback_admin_mobile = f"admin:{clean_email}"
+                    if not conn.execute("SELECT 1 FROM users WHERE mobile = ?", (fallback_admin_mobile,)).fetchone():
+                        conn.execute(
+                            "UPDATE users SET mobile = ? WHERE id = ?",
+                            (fallback_admin_mobile, existing_admin["id"]),
+                        )
 
             if bootstrap_shop and bootstrap_shop.get("name") and bootstrap_shop.get("mobile") and bootstrap_shop.get("password"):
                 shop_name = str(bootstrap_shop["name"]).strip()
