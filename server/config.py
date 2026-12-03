@@ -54,6 +54,12 @@ class ServerSettings:
     platform_upi_name: str = "Ankit Roy Print Hub"
     database_url: str = ""
     cors_origins: tuple[str, ...] = ()
+    admin_email: str = ""
+    bootstrap_shop_name: str = ""
+    bootstrap_shop_owner: str = ""
+    bootstrap_shop_mobile: str = ""
+    bootstrap_shop_password: str = ""
+    bootstrap_shop_free_days: int = 30
 
 
 def load_settings() -> ServerSettings:
@@ -73,15 +79,17 @@ def load_settings() -> ServerSettings:
         or os.environ.get("RENDER_EXTERNAL_URL", "").strip()
     )
     base_url = (raw_base_url or "http://127.0.0.1:8000").rstrip("/")
+    admin_mobile = os.environ.get("ADMIN_MOBILE", "").strip()
+    admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
     if app_env == "production":
         origin = urlsplit(base_url)
         if (origin.scheme != "https" or not origin.hostname or origin.username or origin.password
                 or origin.path or origin.query or origin.fragment or origin.hostname in {"localhost", "127.0.0.1", "::1"}):
             raise RuntimeError("BASE_URL must specify the production HTTPS origin")
-        required = ("ADMIN_MOBILE", "ADMIN_PASSWORD")
-        for name in required:
-            if not os.environ.get(name, "").strip():
-                raise RuntimeError(f"{name} is required in production")
+        if not admin_mobile and not admin_email:
+            raise RuntimeError("ADMIN_MOBILE or ADMIN_EMAIL is required in production")
+        if not os.environ.get("ADMIN_PASSWORD", "").strip():
+            raise RuntimeError("ADMIN_PASSWORD is required in production")
         if os.environ["ADMIN_PASSWORD"] == "ChangeMeAdmin!123":
             raise RuntimeError("Replace the example ADMIN_PASSWORD in production")
         razorpay_values = (
@@ -93,6 +101,9 @@ def load_settings() -> ServerSettings:
             not all(razorpay_values) or not razorpay_values[0].startswith("rzp_live_")
         ):
             raise RuntimeError("Production Razorpay requires a complete live key and webhook set")
+
+    if not admin_mobile:
+        admin_mobile = f"admin:{admin_email}" if admin_email else "9999999999"
 
     default_upload_dir = "/tmp/print_uploads" if app_env == "production" else "./server_data/uploads"
     upload_dir_raw = os.environ.get("UPLOAD_DIR", "").strip() or default_upload_dir
@@ -111,9 +122,10 @@ def load_settings() -> ServerSettings:
         database_path=Path(os.environ.get("DATABASE_PATH", "./server_data/ankit_roy_print.db")),
         upload_dir=Path(upload_dir_raw),
         secret_key=secret_key,
-        admin_mobile=os.environ.get("ADMIN_MOBILE", "9999999999").strip(),
+        admin_mobile=admin_mobile,
         admin_password=os.environ.get("ADMIN_PASSWORD", "ChangeMeAdmin!123"),
         admin_name=os.environ.get("ADMIN_NAME", "Ankit Roy"),
+        admin_email=admin_email,
         razorpay_key_id=os.environ.get("RAZORPAY_KEY_ID", "").strip(),
         razorpay_key_secret=os.environ.get("RAZORPAY_KEY_SECRET", "").strip(),
         razorpay_webhook_secret=os.environ.get("RAZORPAY_WEBHOOK_SECRET", "").strip(),
@@ -127,4 +139,9 @@ def load_settings() -> ServerSettings:
         platform_upi_name=os.environ.get("PLATFORM_UPI_NAME", "Ankit Roy Print Hub").strip() or "Ankit Roy Print Hub",
         database_url=database_url,
         cors_origins=cors_origins,
+        bootstrap_shop_name=os.environ.get("BOOTSTRAP_SHOP_NAME", "").strip(),
+        bootstrap_shop_owner=os.environ.get("BOOTSTRAP_SHOP_OWNER", "").strip(),
+        bootstrap_shop_mobile=os.environ.get("BOOTSTRAP_SHOP_MOBILE", "").strip(),
+        bootstrap_shop_password=os.environ.get("BOOTSTRAP_SHOP_PASSWORD", ""),
+        bootstrap_shop_free_days=max(0, int(os.environ.get("BOOTSTRAP_SHOP_FREE_DAYS", "30") or "30")),
     )

@@ -48,16 +48,18 @@ When updating the Windows agent in the future, upload a new release asset on Git
    - **Health Check Path**: `/health`
 4. Fill in the prompted **Environment Variables**:
    - `DATABASE_URL`: *(paste your Neon Postgres URL from Step 1)*
-   - `ADMIN_MOBILE`: Your 10-digit Super Admin login phone (e.g., `8578819439`)
+   - `ADMIN_EMAIL`: Your Super Admin daily login email (recommended, or use `ADMIN_MOBILE`)
+   - `ADMIN_MOBILE`: *(Optional if `ADMIN_EMAIL` is set)* Super Admin fallback login mobile
    - `ADMIN_PASSWORD`: A strong unique password (do **not** use `ChangeMeAdmin!123`)
    - `ADMIN_NAME`: `Ankit Roy`
-   - `AGENT_DOWNLOAD_URL`: *(paste your GitHub Release URL from Step 2)*
+   - *(Optional initial free shop bootstrap on first DB startup)* `BOOTSTRAP_SHOP_NAME`, `BOOTSTRAP_SHOP_OWNER`, `BOOTSTRAP_SHOP_MOBILE`, `BOOTSTRAP_SHOP_PASSWORD`, `BOOTSTRAP_SHOP_FREE_DAYS` (`30`)
+   - `AGENT_DOWNLOAD_URL`: Pre-populated to GitHub Release `v2.0.0`
    - `BASE_URL`: Wait until Render assigns your URL (e.g., `https://ankit-roy-print.onrender.com`), or leave blank initially (the server falls back automatically to Render's `RENDER_EXTERNAL_URL`), then set `BASE_URL` explicitly in **Environment** -> **Save Changes**.
    - *(Optional)* `PLATFORM_UPI_ID`: Your UPI ID for ₹50/mo cybercafe memberships.
 5. Verify deployment:
    - Open `https://<your-app>.onrender.com/health` -> should return `{"status":"ok"}`.
    - Open `https://<your-app>.onrender.com/readyz` -> should return `{"status":"ready"}` (confirms Neon PostgreSQL connectivity).
-   - Open `https://<your-app>.onrender.com/admin/` and log in with `ADMIN_MOBILE` and `ADMIN_PASSWORD`.
+   - Open `https://<your-app>.onrender.com/superadmin/` and log in with `ADMIN_EMAIL` (or `ADMIN_MOBILE`) and `ADMIN_PASSWORD` to view this week's auto-generated 1-month free code.
 
 ---
 

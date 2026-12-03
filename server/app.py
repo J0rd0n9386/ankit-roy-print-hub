@@ -15,6 +15,7 @@ from server.config import ServerSettings, load_settings
 from server.db import ServerDatabase
 from server.routes import admin, agent, auth, membership, public, shop
 from server.services.files import purge_expired_files
+from server.services.weekly_codes import ensure_weekly_free_code
 from server.services.ws_hub import AgentWebSocketHub
 
 _ACTIVE_WS_HUB: AgentWebSocketHub | None = None
@@ -41,11 +42,25 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
     cfg = settings or load_settings()
     cfg.upload_dir.mkdir(parents=True, exist_ok=True)
     db = ServerDatabase(cfg.database_path, database_url=cfg.database_url)
+    bootstrap_shop = (
+        {
+            "name": cfg.bootstrap_shop_name,
+            "owner": cfg.bootstrap_shop_owner,
+            "mobile": cfg.bootstrap_shop_mobile,
+            "password": cfg.bootstrap_shop_password,
+            "free_days": cfg.bootstrap_shop_free_days,
+        }
+        if cfg.bootstrap_shop_name and cfg.bootstrap_shop_mobile and cfg.bootstrap_shop_password
+        else None
+    )
     db.seed_defaults(
         admin_mobile=cfg.admin_mobile,
         admin_password=cfg.admin_password,
         admin_name=cfg.admin_name,
+        admin_email=cfg.admin_email,
+        bootstrap_shop=bootstrap_shop,
     )
+    ensure_weekly_free_code(db, secret_key=cfg.secret_key, grant_days=30)
     hub = AgentWebSocketHub()
     _ACTIVE_WS_HUB = hub
 
@@ -57,6 +72,7 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
             while not stop_event.is_set():
                 try:
                     purge_expired_files(db, cfg.upload_dir, ttl_minutes=cfg.file_ttl_minutes)
+                    ensure_weekly_free_code(db, secret_key=cfg.secret_key, grant_days=30)
                 except Exception:
                     pass
                 try:
@@ -160,12 +176,14 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
                     return FileResponse(candidate, media_type="text/plain; charset=utf-8")
                 return FileResponse(next_out_dir / slug / "index.txt", media_type="text/plain; charset=utf-8")
 
-    for page_slug in ("dashboard", "admin", "setup-account", "p", "register"):
+    for page_slug in ("dashboard", "admin", "superadmin", "setup-account", "p", "register"):
         page_file = (
             next_out_dir / page_slug / "index.html"
             if use_next
             else legacy_web_dir / (
-                "index.html" if page_slug == "p" else f"{page_slug}.html"
+                "index.html"
+                if page_slug == "p"
+                else ("admin.html" if page_slug == "superadmin" else f"{page_slug}.html")
             )
         )
         _register_page_aliases(page_slug, page_file)

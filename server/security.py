@@ -119,7 +119,7 @@ def get_current_user(
     user_id = int(claims.get("uid", 0))
     with db.connect() as conn:
         user = conn.execute(
-            "SELECT id, role, shop_id, name, mobile, is_active FROM users WHERE id = ?",
+            "SELECT id, role, shop_id, name, mobile, email, is_active FROM users WHERE id = ?",
             (user_id,),
         ).fetchone()
     if not user or not user["is_active"]:

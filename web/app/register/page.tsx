@@ -758,8 +758,8 @@ function RegisterInner() {
                 Redeem Super Admin Free Access Code
               </CardTitle>
               <CardDescription>
-                Enter your registered shop credentials and the single-use code
-                issued by the Super Admin (Ankit Roy) to unlock free access.
+                Enter your registered shop credentials and the single-use weekly or
+                custom code issued by the Super Admin to unlock free access (1 month free).
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -815,7 +815,7 @@ function RegisterInner() {
                       id="redeem-code"
                       value={freeCode}
                       onChange={(e) => setFreeCode(e.target.value)}
-                      placeholder="FREE-..."
+                      placeholder="SA-W49-... or FREE-..."
                       minLength={6}
                       required
                     />

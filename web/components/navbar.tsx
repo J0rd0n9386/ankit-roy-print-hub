@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, UserPlus, Languages, Printer, Store, UploadCloud } from "lucide-react";
+import { Menu, UserPlus, Languages, Printer, ShieldCheck, Store, UploadCloud } from "lucide-react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,12 @@ export function Navbar() {
       active: isShopRoute,
     },
     { href: "/register/", label: lang === "hi" ? "दुकान पंजीकरण" : "Register shop", icon: UserPlus, active: pathname.startsWith("/register") },
+    {
+      href: "/superadmin/",
+      label: t("navSuperAdmin"),
+      icon: ShieldCheck,
+      active: pathname.startsWith("/superadmin") || pathname.startsWith("/admin"),
+    },
   ];
 
   return (

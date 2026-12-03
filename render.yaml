@@ -23,10 +23,22 @@ services:
         value: "30"
       - key: ADMIN_MOBILE
         sync: false
+      - key: ADMIN_EMAIL
+        sync: false
       - key: ADMIN_PASSWORD
         sync: false
       - key: ADMIN_NAME
         value: Ankit Roy
+      - key: BOOTSTRAP_SHOP_NAME
+        sync: false
+      - key: BOOTSTRAP_SHOP_OWNER
+        sync: false
+      - key: BOOTSTRAP_SHOP_MOBILE
+        sync: false
+      - key: BOOTSTRAP_SHOP_PASSWORD
+        sync: false
+      - key: BOOTSTRAP_SHOP_FREE_DAYS
+        value: "30"
       - key: AGENT_DOWNLOAD_URL
         value: https://github.com/J0rd0n9386/ankit-roy-print-hub/releases/download/v2.0.0/Ankit_Roy_Print_Agent.zip
       - key: AGENT_RELEASE_VERSION

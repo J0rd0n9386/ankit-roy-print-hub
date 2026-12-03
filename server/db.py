@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
+import secrets
 import sqlite3
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +54,16 @@ def slugify_shop_name(name: str, fallback: str = "") -> str:
     if not cleaned:
         cleaned = re.sub(r"[^a-z0-9]+", "-", (fallback or "shop").strip().lower()).strip("-")
     return cleaned[:48] or "shop"
+
+
+def generate_unique_shop_code(conn: Any) -> str:
+    """Allocate a unique short `ARP-NNNN` shop code."""
+    for _ in range(12):
+        candidate = f"ARP-{secrets.randbelow(9000) + 1000}"
+        row = conn.execute("SELECT id FROM shops WHERE shop_code = ?", (candidate,)).fetchone()
+        if not row:
+            return candidate
+    return f"ARP-{secrets.token_hex(3).upper()}"
 
 
 def generate_unique_shop_slug(conn: Any, shop_name: str, shop_code: str) -> str:
@@ -350,6 +362,7 @@ CREATE TABLE IF NOT EXISTS users (
     shop_id INTEGER REFERENCES shops(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
     mobile TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL DEFAULT '',
     password_hash TEXT NOT NULL,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
@@ -370,7 +383,10 @@ CREATE TABLE IF NOT EXISTS free_shop_codes(
     redeemed_shop_id INTEGER REFERENCES shops(id),
     created_at TEXT,
     code_hint TEXT,
-    grant_days INTEGER DEFAULT 0
+    grant_days INTEGER DEFAULT 0,
+    code_ciphertext TEXT DEFAULT '',
+    week_key TEXT DEFAULT '',
+    is_auto_weekly INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS shop_invites (
@@ -525,6 +541,7 @@ CREATE TABLE IF NOT EXISTS users (
     shop_id INTEGER REFERENCES shops(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
     mobile TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL DEFAULT '',
     password_hash TEXT NOT NULL,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
@@ -545,7 +562,10 @@ CREATE TABLE IF NOT EXISTS free_shop_codes (
     redeemed_shop_id INTEGER REFERENCES shops(id),
     created_at TEXT,
     code_hint TEXT,
-    grant_days INTEGER DEFAULT 0
+    grant_days INTEGER DEFAULT 0,
+    code_ciphertext TEXT DEFAULT '',
+    week_key TEXT DEFAULT '',
+    is_auto_weekly INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS shop_invites (
@@ -737,22 +757,44 @@ class ServerDatabase:
             conn.close()
 
     def init_schema(self) -> None:
+        table_migrations = {
+            "users": {
+                "email": "TEXT NOT NULL DEFAULT ''",
+            },
+            "subscription_payments": {
+                "payment_method": "TEXT DEFAULT 'RAZORPAY'",
+                "upi_utr": "TEXT DEFAULT ''",
+                "notes": "TEXT DEFAULT ''",
+            },
+            "free_shop_codes": {
+                "code_hint": "TEXT",
+                "grant_days": "INTEGER DEFAULT 0",
+                "created_at": "TEXT",
+                "redeemed_shop_id": "INTEGER REFERENCES shops(id)",
+                "code_ciphertext": "TEXT DEFAULT ''",
+                "week_key": "TEXT DEFAULT ''",
+                "is_auto_weekly": "INTEGER NOT NULL DEFAULT 0",
+            },
+            "shops": {
+                "allow_color": "INTEGER NOT NULL DEFAULT 1",
+                "allow_duplex": "INTEGER NOT NULL DEFAULT 1",
+                "allow_a3": "INTEGER NOT NULL DEFAULT 1",
+                "allow_a5": "INTEGER NOT NULL DEFAULT 0",
+                "allow_a6": "INTEGER NOT NULL DEFAULT 0",
+                "allow_a7": "INTEGER NOT NULL DEFAULT 0",
+                "allow_letter": "INTEGER NOT NULL DEFAULT 0",
+                "allow_legal": "INTEGER NOT NULL DEFAULT 1",
+                "shop_slug": "TEXT NOT NULL DEFAULT ''",
+                "printer_name": "TEXT NOT NULL DEFAULT ''",
+                "printer_status": "TEXT NOT NULL DEFAULT 'UNKNOWN'",
+                "printer_message": "TEXT NOT NULL DEFAULT ''",
+                "agent_last_seen": "TEXT NOT NULL DEFAULT ''",
+            },
+        }
         with self.connect() as conn:
             if self.is_postgres:
                 conn.executescript(_PG_SCHEMA_SQL)
-                for table, columns in {
-                    "subscription_payments": {
-                        "payment_method": "TEXT DEFAULT 'RAZORPAY'",
-                        "upi_utr": "TEXT DEFAULT ''",
-                        "notes": "TEXT DEFAULT ''",
-                    },
-                    "free_shop_codes": {
-                        "code_hint": "TEXT",
-                        "grant_days": "INTEGER DEFAULT 0",
-                        "created_at": "TEXT",
-                        "redeemed_shop_id": "INTEGER REFERENCES shops(id)",
-                    },
-                }.items():
+                for table, columns in table_migrations.items():
                     existing = {
                         r["column_name"]
                         for r in conn.execute(
@@ -766,77 +808,23 @@ class ServerDatabase:
                     for name, definition in columns.items():
                         if name not in existing:
                             conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {definition}")
-
-                existing_shop_cols = {
-                    r["column_name"]
-                    for r in conn.execute(
-                        """
-                        SELECT column_name FROM information_schema.columns
-                        WHERE table_schema = current_schema() AND table_name = ?
-                        """,
-                        ("shops",),
-                    ).fetchall()
-                }
-                for col_name, col_def in (
-                    ("allow_color", "INTEGER NOT NULL DEFAULT 1"),
-                    ("allow_duplex", "INTEGER NOT NULL DEFAULT 1"),
-                    ("allow_a3", "INTEGER NOT NULL DEFAULT 1"),
-                    ("allow_a5", "INTEGER NOT NULL DEFAULT 0"),
-                    ("allow_a6", "INTEGER NOT NULL DEFAULT 0"),
-                    ("allow_a7", "INTEGER NOT NULL DEFAULT 0"),
-                    ("allow_letter", "INTEGER NOT NULL DEFAULT 0"),
-                    ("allow_legal", "INTEGER NOT NULL DEFAULT 1"),
-                    ("shop_slug", "TEXT NOT NULL DEFAULT ''"),
-                    ("printer_name", "TEXT NOT NULL DEFAULT ''"),
-                    ("printer_status", "TEXT NOT NULL DEFAULT 'UNKNOWN'"),
-                    ("printer_message", "TEXT NOT NULL DEFAULT ''"),
-                    ("agent_last_seen", "TEXT NOT NULL DEFAULT ''"),
-                ):
-                    if col_name not in existing_shop_cols:
-                        conn.execute(f"ALTER TABLE shops ADD COLUMN IF NOT EXISTS {col_name} {col_def}")
             else:
                 conn.executescript(_SQLITE_SCHEMA_SQL)
-                for table, columns in {
-                    "subscription_payments": {
-                        "payment_method": "TEXT DEFAULT 'RAZORPAY'",
-                        "upi_utr": "TEXT DEFAULT ''",
-                        "notes": "TEXT DEFAULT ''",
-                    },
-                    "free_shop_codes": {
-                        "code_hint": "TEXT",
-                        "grant_days": "INTEGER DEFAULT 0",
-                        "created_at": "TEXT",
-                        "redeemed_shop_id": "INTEGER REFERENCES shops(id)",
-                    },
-                }.items():
+                for table, columns in table_migrations.items():
                     existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
                     for name, definition in columns.items():
                         if name not in existing:
                             conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
-                existing_cols = {
-                    row["name"]
-                    for row in conn.execute("PRAGMA table_info(shops)").fetchall()
-                }
-                for col_name, col_def in (
-                    ("allow_color", "INTEGER NOT NULL DEFAULT 1"),
-                    ("allow_duplex", "INTEGER NOT NULL DEFAULT 1"),
-                    ("allow_a3", "INTEGER NOT NULL DEFAULT 1"),
-                    ("allow_a5", "INTEGER NOT NULL DEFAULT 0"),
-                    ("allow_a6", "INTEGER NOT NULL DEFAULT 0"),
-                    ("allow_a7", "INTEGER NOT NULL DEFAULT 0"),
-                    ("allow_letter", "INTEGER NOT NULL DEFAULT 0"),
-                    ("allow_legal", "INTEGER NOT NULL DEFAULT 1"),
-                    ("shop_slug", "TEXT NOT NULL DEFAULT ''"),
-                    ("printer_name", "TEXT NOT NULL DEFAULT ''"),
-                    ("printer_status", "TEXT NOT NULL DEFAULT 'UNKNOWN'"),
-                    ("printer_message", "TEXT NOT NULL DEFAULT ''"),
-                    ("agent_last_seen", "TEXT NOT NULL DEFAULT ''"),
-                ):
-                    if col_name not in existing_cols:
-                        conn.execute(f"ALTER TABLE shops ADD COLUMN {col_name} {col_def}")
                 conn.execute(
                     "CREATE UNIQUE INDEX IF NOT EXISTS idx_shops_slug ON shops(shop_slug) WHERE shop_slug != ''"
                 )
+
+            conn.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(LOWER(email)) WHERE email != ''"
+            )
+            conn.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_free_codes_week ON free_shop_codes(week_key) WHERE week_key != ''"
+            )
 
             missing_slugs = conn.execute(
                 "SELECT id, shop_name, shop_code FROM shops WHERE shop_slug = ''"
@@ -845,8 +833,18 @@ class ServerDatabase:
                 slug = generate_unique_shop_slug(conn, row["shop_name"], row["shop_code"])
                 conn.execute("UPDATE shops SET shop_slug = ? WHERE id = ?", (slug, row["id"]))
 
-    def seed_defaults(self, *, admin_mobile: str, admin_password: str, admin_name: str) -> None:
-        now = utc_now_iso()
+    def seed_defaults(
+        self,
+        *,
+        admin_mobile: str,
+        admin_password: str,
+        admin_name: str,
+        admin_email: str = "",
+        bootstrap_shop: dict[str, Any] | None = None,
+    ) -> None:
+        now_dt = datetime.now(UTC)
+        now = now_dt.isoformat(timespec="seconds")
+        clean_email = (admin_email or "").strip().lower()
         plans = [
             ("membership50", "Monthly shop membership", 30, 50.0, 0),
             ("1m", "1 Month / 1 महीना", 30, 199.0, 0),
@@ -865,13 +863,61 @@ class ServerDatabase:
                     (pid, pname, days, price, pop),
                 )
             existing_admin = conn.execute(
-                "SELECT id FROM users WHERE role = 'ADMIN' LIMIT 1"
+                "SELECT id, email, mobile, password_hash FROM users WHERE role = 'ADMIN' ORDER BY id ASC LIMIT 1"
             ).fetchone()
             if not existing_admin:
                 conn.execute(
                     """
-                    INSERT INTO users (role, shop_id, name, mobile, password_hash, is_active, created_at)
-                    VALUES ('ADMIN', NULL, ?, ?, ?, 1, ?)
+                    INSERT INTO users (role, shop_id, name, mobile, email, password_hash, is_active, created_at)
+                    VALUES ('ADMIN', NULL, ?, ?, ?, ?, 1, ?)
                     """,
-                    (admin_name, admin_mobile, _HASHER.hash(admin_password), now),
+                    (admin_name, admin_mobile, clean_email, _HASHER.hash(admin_password), now),
                 )
+            else:
+                if clean_email and (existing_admin["email"] or "").lower() != clean_email:
+                    conn.execute(
+                        "UPDATE users SET email = ? WHERE id = ?",
+                        (clean_email, existing_admin["id"]),
+                    )
+                if admin_password and (admin_password != "ChangeMeAdmin!123" or clean_email):
+                    try:
+                        same_pw = _HASHER.verify(existing_admin["password_hash"], admin_password)
+                    except Exception:
+                        same_pw = False
+                    if not same_pw:
+                        conn.execute(
+                            "UPDATE users SET password_hash = ? WHERE id = ?",
+                            (_HASHER.hash(admin_password), existing_admin["id"]),
+                        )
+
+            if bootstrap_shop and bootstrap_shop.get("name") and bootstrap_shop.get("mobile") and bootstrap_shop.get("password"):
+                shop_name = str(bootstrap_shop["name"]).strip()
+                owner_name = str(bootstrap_shop.get("owner") or shop_name).strip()
+                shop_mobile = str(bootstrap_shop["mobile"]).strip()
+                shop_pw = str(bootstrap_shop["password"])
+                free_days = max(1, int(bootstrap_shop.get("free_days") or 30))
+                has_shop = conn.execute("SELECT id FROM shops WHERE mobile = ?", (shop_mobile,)).fetchone()
+                has_user = conn.execute("SELECT id FROM users WHERE mobile = ?", (shop_mobile,)).fetchone()
+                if not has_shop and not has_user:
+                    shop_code = generate_unique_shop_code(conn)
+                    shop_slug = generate_unique_shop_slug(conn, shop_name, shop_code)
+                    expires_at = (now_dt + timedelta(days=free_days)).isoformat(timespec="seconds")
+                    agent_tok_hash = hashlib.sha256(secrets.token_urlsafe(32).encode("utf-8")).hexdigest()
+                    shop_cur = conn.execute(
+                        """
+                        INSERT INTO shops (
+                            shop_code, shop_slug, shop_name, owner_name, mobile, city, status,
+                            expires_at, rate_bw, rate_color, duplex_discount, a3_multiplier,
+                            upi_id, upi_display_name, agent_token_hash, created_at, updated_at
+                        )
+                        VALUES (?, ?, ?, ?, ?, '', 'ACTIVE', ?, 5.0, 10.0, 0.0, 2.0, '', ?, ?, ?, ?)
+                        """,
+                        (shop_code, shop_slug, shop_name, owner_name, shop_mobile, expires_at, shop_name, agent_tok_hash, now, now),
+                    )
+                    conn.execute(
+                        """
+                        INSERT INTO users (role, shop_id, name, mobile, email, password_hash, is_active, created_at)
+                        VALUES ('SHOPKEEPER', ?, ?, ?, '', ?, 1, ?)
+                        """,
+                        (shop_cur.lastrowid, owner_name, shop_mobile, _HASHER.hash(shop_pw), now),
+                    )

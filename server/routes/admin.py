@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from server.config import ServerSettings
 from server.db import (
     ServerDatabase,
+    generate_unique_shop_code,
     generate_unique_shop_slug,
     is_free_tier_shop,
     utc_now_iso,
@@ -24,6 +25,7 @@ from server.security import (
     require_admin,
 )
 from server.services.pricing import validate_rate_decimal, validate_upi_id
+from server.services.weekly_codes import decrypt_free_code, ensure_weekly_free_code
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -68,12 +70,7 @@ class PlanUpsertRequest(BaseModel):
 
 
 def _next_shop_code(conn) -> str:
-    for _ in range(12):
-        candidate = f"ARP-{secrets.randbelow(9000) + 1000}"
-        row = conn.execute("SELECT id FROM shops WHERE shop_code = ?", (candidate,)).fetchone()
-        if not row:
-            return candidate
-    return f"ARP-{secrets.token_hex(3).upper()}"
+    return generate_unique_shop_code(conn)
 
 
 @router.get("/overview")
@@ -380,24 +377,54 @@ def update_admin_platform_settings(
     return {"success": True, "platformUpiId": upi_id, "platformUpiName": upi_name}
 
 
+@router.get("/weekly-code")
+def get_weekly_free_code(
+    _admin: dict = Depends(require_admin),
+    db: ServerDatabase = Depends(get_db),
+    settings: ServerSettings = Depends(get_settings),
+) -> dict[str, object]:
+    weekly = ensure_weekly_free_code(db, secret_key=settings.secret_key, grant_days=30)
+    return {"success": True, "weeklyCode": weekly}
+
+
+@router.post("/weekly-code/rotate")
+def rotate_weekly_free_code(
+    _admin: dict = Depends(require_admin),
+    db: ServerDatabase = Depends(get_db),
+    settings: ServerSettings = Depends(get_settings),
+) -> dict[str, object]:
+    weekly = ensure_weekly_free_code(
+        db, secret_key=settings.secret_key, grant_days=30, force_rotate=True
+    )
+    return {"success": True, "weeklyCode": weekly}
+
+
 @router.get("/free-shop-codes")
 def list_free_shop_codes(
     _admin: dict = Depends(require_admin),
     db: ServerDatabase = Depends(get_db),
+    settings: ServerSettings = Depends(get_settings),
 ) -> dict[str, object]:
+    ensure_weekly_free_code(db, secret_key=settings.secret_key, grant_days=30)
     with db.connect() as conn:
         rows = conn.execute(
             """
-            SELECT f.digest, f.code_hint, f.mobile, f.grant_days, f.expires_at,
-                   f.redeemed_at, f.created_at, s.shop_code AS redeemed_shop_code,
-                   s.shop_name AS redeemed_shop_name
+            SELECT f.digest, f.code_hint, f.code_ciphertext, f.week_key, f.is_auto_weekly,
+                   f.mobile, f.grant_days, f.expires_at, f.redeemed_at, f.created_at,
+                   s.shop_code AS redeemed_shop_code, s.shop_name AS redeemed_shop_name
             FROM free_shop_codes f
             LEFT JOIN shops s ON s.id = f.redeemed_shop_id
-            ORDER BY f.expires_at DESC
+            ORDER BY COALESCE(f.created_at, '') DESC, f.expires_at DESC
             LIMIT 100
             """
         ).fetchall()
-    return {"success": True, "codes": [dict(r) for r in rows]}
+    codes: list[dict[str, object]] = []
+    for row in rows:
+        item = dict(row)
+        cipher = str(item.pop("code_ciphertext", "") or "")
+        item["code"] = decrypt_free_code(cipher, settings.secret_key) if cipher else ""
+        codes.append(item)
+    return {"success": True, "codes": codes}
 
 
 @router.get("/membership-payments")

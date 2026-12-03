@@ -23,6 +23,7 @@ from server.security import (
 )
 from server.services.payments import build_upi_intent_and_qr, create_razorpay_order, validate_upi_utr
 from server.services.pricing import validate_upi_id
+from server.services.weekly_codes import encrypt_free_code
 
 router = APIRouter(tags=["membership"])
 _limiter = SlidingWindowRateLimiter(max_requests=25, window_seconds=60)
@@ -313,6 +314,7 @@ def issue_free_shop_code(
     body: IssueFreeCodeRequest,
     user=Depends(require_admin),
     db=Depends(get_db),
+    settings: ServerSettings = Depends(get_settings),
 ) -> dict[str, object]:
     clean_mobile = body.mobile.strip()
     if clean_mobile:
@@ -334,6 +336,7 @@ def issue_free_shop_code(
     now = now_dt.isoformat(timespec="seconds")
     expires_at = (now_dt + timedelta(hours=body.validHours)).isoformat(timespec="seconds")
     digest = hash_opaque_token(code)
+    ciphertext = encrypt_free_code(code, settings.secret_key)
 
     with db.connect() as conn:
         if conn.execute("SELECT 1 FROM free_shop_codes WHERE digest = ?", (digest,)).fetchone():
@@ -341,11 +344,12 @@ def issue_free_shop_code(
         conn.execute(
             """
             INSERT INTO free_shop_codes (
-                digest, mobile, issued_by, expires_at, redeemed_at, code_hint, grant_days, created_at
+                digest, mobile, issued_by, expires_at, redeemed_at, code_hint, grant_days, created_at,
+                code_ciphertext, week_key, is_auto_weekly
             )
-            VALUES (?, ?, ?, ?, NULL, ?, ?, ?)
+            VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, '', 0)
             """,
-            (digest, clean_mobile, user["id"], expires_at, code_hint, body.grantDays, now),
+            (digest, clean_mobile, user["id"], expires_at, code_hint, body.grantDays, now, ciphertext),
         )
     return {
         "success": True,
@@ -408,7 +412,8 @@ def redeem_free_shop_code(
             except Exception:
                 cur_exp = now_dt
             new_exp = (max(now_dt, cur_exp) + timedelta(days=grant_days)).isoformat(timespec="seconds")
-            msg = f"Super Admin free trial ({grant_days} days) activated! Sign in to your dashboard."
+            duration_label = "1-month (30 days)" if grant_days == 30 else f"{grant_days} days"
+            msg = f"Super Admin free {duration_label} access activated! Sign in to your dashboard."
 
         conn.execute(
             "UPDATE shops SET expires_at = ?, updated_at = ? WHERE id = ?",

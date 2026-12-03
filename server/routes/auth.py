@@ -23,7 +23,9 @@ _auth_limiter = SlidingWindowRateLimiter(max_requests=25, window_seconds=60)
 
 
 class LoginRequest(BaseModel):
-    phone: str
+    phone: str = ""
+    email: str = ""
+    identifier: str = ""
     password: str
 
 
@@ -32,9 +34,9 @@ class SetupPasswordRequest(BaseModel):
     password: str
 
 
-def _client_key(request: Request, phone: str) -> str:
+def _client_key(request: Request, ident: str) -> str:
     ip = request.client.host if request.client else "unknown"
-    return f"{ip}:{phone.strip()}"
+    return f"{ip}:{ident.strip().lower()}"
 
 
 @router.post("/api/admin/login")
@@ -44,11 +46,14 @@ def admin_login(
     db: ServerDatabase = Depends(get_db),
     settings: ServerSettings = Depends(get_settings),
 ) -> dict[str, object]:
-    _auth_limiter.check(f"admin:{_client_key(request, body.phone)}")
+    raw_ident = (body.identifier or body.email or body.phone).strip()
+    if not raw_ident:
+        raise HTTPException(status_code=422, detail="Email or mobile is required")
+    _auth_limiter.check(f"admin:{_client_key(request, raw_ident)}")
     with db.connect() as conn:
         user = conn.execute(
-            "SELECT * FROM users WHERE mobile = ? AND role = 'ADMIN'",
-            (body.phone.strip(),),
+            "SELECT * FROM users WHERE role = 'ADMIN' AND (LOWER(email) = LOWER(?) OR mobile = ?) LIMIT 1",
+            (raw_ident, raw_ident),
         ).fetchone()
     if not user or not user["is_active"] or not verify_password(body.password, user["password_hash"]):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid admin credentials")
@@ -56,7 +61,13 @@ def admin_login(
     return {
         "success": True,
         "token": token,
-        "user": {"id": user["id"], "name": user["name"], "mobile": user["mobile"], "role": user["role"]},
+        "user": {
+            "id": user["id"],
+            "name": user["name"],
+            "mobile": user["mobile"],
+            "email": user["email"] or "",
+            "role": user["role"],
+        },
     }
 
 
@@ -68,11 +79,14 @@ def shop_login(
     settings: ServerSettings = Depends(get_settings),
 ) -> dict[str, object]:
     """Authenticate shopkeeper or staff. Note: never returns `razorpay_key_secret`."""
-    _auth_limiter.check(f"shop:{_client_key(request, body.phone)}")
+    raw_phone = (body.phone or body.identifier).strip()
+    if not raw_phone:
+        raise HTTPException(status_code=422, detail="Mobile number is required")
+    _auth_limiter.check(f"shop:{_client_key(request, raw_phone)}")
     with db.connect() as conn:
         user = conn.execute(
             "SELECT * FROM users WHERE mobile = ? AND role IN ('SHOPKEEPER', 'STAFF')",
-            (body.phone.strip(),),
+            (raw_phone,),
         ).fetchone()
         if not user or not user["is_active"] or not verify_password(body.password, user["password_hash"]):
             raise HTTPException(

@@ -162,7 +162,10 @@ export interface MembershipConfig {
 
 export interface FreeShopCodeRow {
   digest: string;
+  code?: string;
   code_hint: string;
+  week_key?: string;
+  is_auto_weekly?: number;
   mobile: string;
   grant_days: number;
   expires_at: string;
@@ -170,6 +173,20 @@ export interface FreeShopCodeRow {
   created_at?: string;
   redeemed_shop_code?: string | null;
   redeemed_shop_name?: string | null;
+}
+
+export interface WeeklyFreeCodeInfo {
+  code: string;
+  codeHint: string;
+  weekKey: string;
+  weekLabel: string;
+  grantDays: number;
+  expiresAt: string;
+  createdAt?: string;
+  redeemedAt?: string | null;
+  redeemedShopCode?: string | null;
+  redeemedShopName?: string | null;
+  isRedeemed: boolean;
 }
 
 export interface AdminMembershipPayment {
