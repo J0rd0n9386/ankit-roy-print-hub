@@ -367,17 +367,18 @@ def redeem_free_shop_code(
     clean_code = body.code.strip()
     now_dt = datetime.now(UTC)
     now = now_dt.isoformat(timespec="seconds")
+    lock = " FOR UPDATE" if db.is_postgres else ""
     with db.connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         shop = _authenticate_shopkeeper(conn, body)
         digest = hash_opaque_token(clean_code)
         code_row = conn.execute(
-            """
+            f"""
             SELECT * FROM free_shop_codes
             WHERE digest = ?
               AND (mobile = '' OR mobile = ?)
               AND redeemed_at IS NULL
-              AND expires_at > ?
+              AND expires_at > ?{lock}
             """,
             (digest, body.mobile, now),
         ).fetchone()

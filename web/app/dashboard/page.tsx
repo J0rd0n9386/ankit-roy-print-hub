@@ -104,9 +104,23 @@ export default function ShopDashboardPage() {
 
   const [activeTab, setActiveTab] = useState("queue");
   const [setup, setSetup] = useState(false);
+  const [agentDownloadUrl, setAgentDownloadUrl] = useState("/downloads/Ankit_Roy_Print_Agent.zip");
   const [pairKey, setPairKey] = useState("");
   const [pairBusy, setPairBusy] = useState(false);
   const [connectMessage, setConnectMessage] = useState("");
+  useEffect(() => {
+    let active = true;
+    apiRequest<{ downloadUrl?: string }>("/api/agent/version")
+      .then((res) => {
+        if (active && res.downloadUrl?.trim()) {
+          setAgentDownloadUrl(res.downloadUrl.trim());
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   useEffect(() => {
     if (!token) return;
     let active = true;
@@ -689,7 +703,11 @@ export default function ShopDashboardPage() {
             </Button>
             {setup && <div className="space-y-4 rounded-lg border bg-slate-50 p-4 text-sm">
               <p><strong>1. Open the Windows agent</strong><br />
-                <a className="text-indigo-700 underline" href="/downloads/Ankit_Roy_Print_Agent.zip" download>Download Print Agent for Windows</a>, extract the ZIP and run the EXE.</p>
+                {agentDownloadUrl.startsWith("http://") || agentDownloadUrl.startsWith("https://") ? (
+                  <a className="text-indigo-700 underline" href={agentDownloadUrl} target="_blank" rel="noopener noreferrer">Download Print Agent for Windows</a>
+                ) : (
+                  <a className="text-indigo-700 underline" href={agentDownloadUrl} download>Download Print Agent for Windows</a>
+                )}, extract the ZIP and run the EXE.</p>
               <div><strong>2. Pair this PC</strong><p>In Shop Login, paste this Cloud Server URL. Under “Connect with Shop ID &amp; Token”, enter the Shop ID and agent token.</p>
                 <label className="mt-2 block">Cloud Server URL<Input readOnly value={window.location.origin} onFocus={e => e.target.select()} /></label>
                 <label className="mt-2 block">Shop ID<Input readOnly value={shop?.shop_code || ""} onFocus={e => e.target.select()} /></label>

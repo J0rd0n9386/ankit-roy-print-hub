@@ -155,6 +155,9 @@ async def update_shop_settings(
     new_upi_name = body.upiDisplayName.strip()
 
     now = utc_now_iso()
+    def _opt_int(val: bool | None) -> int | None:
+        return None if val is None else int(val)
+
     with db.connect() as conn:
         shop = conn.execute("SELECT * FROM shops WHERE id = ?", (shop_id,)).fetchone()
         if not shop:
@@ -172,8 +175,8 @@ async def update_shop_settings(
             """,
             (
                 new_bw, new_color, new_duplex, new_a3,
-                body.allowColor, body.allowDuplex, body.allowA3, body.allowA5,
-                body.allowA6, body.allowA7, body.allowLetter, body.allowLegal,
+                _opt_int(body.allowColor), _opt_int(body.allowDuplex), _opt_int(body.allowA3), _opt_int(body.allowA5),
+                _opt_int(body.allowA6), _opt_int(body.allowA7), _opt_int(body.allowLetter), _opt_int(body.allowLegal),
                 new_upi, new_upi_name or shop["shop_name"], now, shop_id,
             ),
         )
@@ -220,7 +223,10 @@ def list_shop_orders(
         params.append(status_filter.strip().upper())
     if q.strip():
         like = f"%{q.strip()}%"
-        sql += " AND (order_code LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ? OR upi_utr LIKE ?)"
+        sql += (
+            " AND (LOWER(order_code) LIKE LOWER(?) OR LOWER(customer_name) LIKE LOWER(?)"
+            " OR LOWER(customer_phone) LIKE LOWER(?) OR LOWER(upi_utr) LIKE LOWER(?))"
+        )
         params.extend([like, like, like, like])
     sql += " ORDER BY id DESC LIMIT 200"
 

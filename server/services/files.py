@@ -129,6 +129,7 @@ def delete_order_files(db: ServerDatabase, upload_dir: Path, order_id: int) -> i
     """Physically delete customer PDFs for a completed/cancelled order."""
     now = utc_now_iso()
     deleted = 0
+    resolved_root = upload_dir.resolve()
     with db.connect() as conn:
         rows = conn.execute(
             "SELECT id, storage_key FROM order_files WHERE order_id = ? AND deleted_at = ''",
@@ -136,20 +137,33 @@ def delete_order_files(db: ServerDatabase, upload_dir: Path, order_id: int) -> i
         ).fetchall()
         for row in rows:
             fpath = (upload_dir / row["storage_key"]).resolve()
-            if upload_dir.resolve() in fpath.parents and fpath.is_file():
+            if resolved_root in fpath.parents and fpath.is_file():
                 try:
                     fpath.unlink()
                 except OSError:
                     pass
             conn.execute("UPDATE order_files SET deleted_at = ? WHERE id = ?", (now, row["id"]))
             deleted += 1
+    _prune_empty_dirs(upload_dir)
     return deleted
 
 
-def purge_expired_files(db: ServerDatabase, upload_dir: Path) -> int:
-    """Clean up expired uploaded files past TTL."""
+def _prune_empty_dirs(upload_dir: Path) -> None:
+    if not upload_dir.is_dir():
+        return
+    for entry in upload_dir.iterdir():
+        if entry.is_dir():
+            try:
+                entry.rmdir()
+            except OSError:
+                pass
+
+
+def purge_expired_files(db: ServerDatabase, upload_dir: Path, *, ttl_minutes: int = 60) -> int:
+    """Clean up expired order files and orphaned unsubmitted uploads past TTL."""
     now = utc_now_iso()
     deleted = 0
+    resolved_root = upload_dir.resolve()
     with db.connect() as conn:
         rows = conn.execute(
             "SELECT id, storage_key FROM order_files WHERE deleted_at = '' AND expires_at < ?",
@@ -157,11 +171,33 @@ def purge_expired_files(db: ServerDatabase, upload_dir: Path) -> int:
         ).fetchall()
         for row in rows:
             fpath = (upload_dir / row["storage_key"]).resolve()
-            if upload_dir.resolve() in fpath.parents and fpath.is_file():
+            if resolved_root in fpath.parents and fpath.is_file():
                 try:
                     fpath.unlink()
                 except OSError:
                     pass
             conn.execute("UPDATE order_files SET deleted_at = ? WHERE id = ?", (now, row["id"]))
             deleted += 1
+
+        active_keys = {
+            r["storage_key"]
+            for r in conn.execute("SELECT storage_key FROM order_files WHERE deleted_at = ''").fetchall()
+        }
+
+    if upload_dir.is_dir():
+        cutoff = time.time() - max(5, int(ttl_minutes)) * 60
+        for candidate in list(upload_dir.rglob("*")):
+            if not candidate.is_file():
+                continue
+            try:
+                rel_key = candidate.relative_to(upload_dir).as_posix()
+                if rel_key in active_keys:
+                    continue
+                if candidate.stat().st_mtime < cutoff:
+                    candidate.unlink()
+                    deleted += 1
+            except OSError:
+                pass
+
+    _prune_empty_dirs(upload_dir)
     return deleted

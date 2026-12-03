@@ -404,9 +404,10 @@ def agent_create_renew_order(
 def _apply_subscription_renewal(db: ServerDatabase, rzp_order_id: str, rzp_payment_id: str) -> str:
     now_dt = datetime.now(UTC)
     now = now_dt.isoformat(timespec="seconds")
+    lock = " FOR UPDATE" if db.is_postgres else ""
     with db.connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        sub = conn.execute("SELECT * FROM subscription_payments WHERE rzp_order_id = ?", (rzp_order_id,)).fetchone()
+        sub = conn.execute(f"SELECT * FROM subscription_payments WHERE rzp_order_id = ?{lock}", (rzp_order_id,)).fetchone()
         if not sub:
             raise HTTPException(status_code=404, detail="Renewal order not found")
         if sub["status"] == "PAID":

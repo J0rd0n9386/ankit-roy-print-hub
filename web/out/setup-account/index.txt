@@ -1,0 +1,36 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/1gte6plw77ucg.js"
+3:"/_next/static/chunks/1u_8nqeabm639.js"
+4:"/_next/static/chunks/0kg7wl2j13kdw.js"
+5:"/_next/static/chunks/2ag8ixaka3kmj.js"
+6:"/_next/static/chunks/2xqa311esxgh8.js"
+7:I[89554,["$2","$3","$4","$5","$6"],"ThemeProvider"]
+8:I[6315,["$2","$3","$4","$5","$6"],"I18nProvider"]
+9:I[63780,["$2","$3","$4","$5","$6"],"Navbar"]
+a:I[39756,["$2","$3","$4","$5","$6"],"default"]
+b:I[37457,["$2","$3","$4","$5","$6"],"default"]
+f:I[47257,["$2","$3","$4","$5","$6"],"ClientPageRoot"]
+10:"/_next/static/chunks/086zn4sz9636v.js"
+11:I[73358,["$2","$3","$4","$5","$6","$10"],"default"]
+14:I[97367,["$2","$3","$4","$5","$6"],"OutletBoundary"]
+15:"$Sreact.suspense"
+17:"ViewportBoundary"
+18:I[97367,["$2","$3","$4","$5","$6"],"$17"]
+1a:"MetadataBoundary"
+1b:I[97367,["$2","$3","$4","$5","$6"],"$1a"]
+1d:I[68027,["$2","$3","$4","$5","$6"],"default",1]
+:HL["/_next/static/chunks/288pok6hf-vdd.css","style"]
+:HL["/_next/static/chunks/3bo7svnq2cfal.css","style"]
+:HL["/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+d:X
+e:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$Lf",null,{"Component":"$11","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@12","$@13"]}}],[["$","script","script-0",{"src":"/_next/static/chunks/086zn4sz9636v.js","async":true,"nonce":"$undefined"}]],["$","$L14",null,{"children":["$","$15",null,{"name":"Next.MetadataOutlet","children":"$@16"}]}]]}],"p":false,"v":null}}]]
+c:[["children",{"s":"setup-account","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$La",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$Lb",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$d"},"c":"$Qe"}]]
+0:{"P":null,"c":["","setup-account",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/288pok6hf-vdd.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/chunks/3bo7svnq2cfal.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/_next/static/chunks/1gte6plw77ucg.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/_next/static/chunks/1u_8nqeabm639.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/_next/static/chunks/0kg7wl2j13kdw.js","async":true,"nonce":"$undefined"}],["$","script","script-3",{"src":"/_next/static/chunks/2ag8ixaka3kmj.js","async":true,"nonce":"$undefined"}],["$","script","script-4",{"src":"/_next/static/chunks/2xqa311esxgh8.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","suppressHydrationWarning":true,"className":"antialiased vc6T-a_variable font-sans aN_Ytq_variable","children":["$","body",null,{"className":"min-h-screen overflow-x-hidden bg-slate-50/70 text-slate-900","children":["$","$L7",null,{"children":["$","$L8",null,{"children":["$","div",null,{"className":"flex min-h-screen w-full flex-col overflow-x-hidden","children":[["$","$L9",null,{}],["$","main",null,{"className":"mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6 sm:py-8","children":["$","$La",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$Lb",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}],["$","footer",null,{"className":"border-t border-slate-200/80 bg-white py-5 text-center text-xs text-slate-500 print:hidden","children":["$","div",null,{"className":"mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row","children":[["$","span",null,{"children":"Ankit Roy Print Hub"}],["$","span",null,{"children":["$","a",null,{"href":"/register/","className":"underline underline-offset-4","children":"Shop registration"}]}]]}]}]]}]}]}]}]}]]}],"p":false,"v":null},"c":"$Qc"},"h":{"r":["$","$1","h",{"children":[null,["$","$L18",null,{"children":"$L19"}],["$","$L1b",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$15",null,{"name":"Next.Metadata","children":"$L1c"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$1d",[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/288pok6hf-vdd.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/chunks/3bo7svnq2cfal.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"vywHLV9WtTEBmb84aEQrZ"}
+d:C
+12:{}
+13:"$e:0:1:d:r:props:children:0:props:serverProvidedParams:params"
+19:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+1e:I[27201,["$2","$3","$4","$5","$6"],"IconMark"]
+16:null
+1c:[["$","title","0",{"children":"Ankit Roy Print Hub"}],["$","meta","1",{"name":"description","content":"Scan QR, upload PDFs, pay via UPI QR or counter, and print automatically at cybercafes using Ankit Roy Print."}],["$","link","2",{"rel":"icon","href":"/favicon.ico?favicon.2vob68tjqpejf.ico","sizes":"256x256","type":"image/x-icon"}],["$","$L1e","3",{}]]

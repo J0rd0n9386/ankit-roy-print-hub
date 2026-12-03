@@ -5,7 +5,27 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from dotenv import load_dotenv
+
+
+def normalize_database_url(raw_url: str) -> str:
+    """Normalize Postgres DATABASE_URL (`postgres://` -> `postgresql://`) and default sslmode=require."""
+    clean = (raw_url or "").strip()
+    if not clean:
+        return ""
+    lowered = clean.lower()
+    if lowered.startswith("postgres://"):
+        clean = "postgresql://" + clean[len("postgres://") :]
+    elif not lowered.startswith("postgresql://"):
+        raise RuntimeError("DATABASE_URL must start with postgres:// or postgresql://")
+
+    parts = urlsplit(clean)
+    query_pairs = parse_qsl(parts.query, keep_blank_values=True)
+    if not any(k.lower() == "sslmode" for k, _ in query_pairs):
+        query_pairs.append(("sslmode", "require"))
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query_pairs), parts.fragment))
 
 
 @dataclass(frozen=True)
@@ -32,10 +52,15 @@ class ServerSettings:
     agent_update_signature: str = ""
     platform_upi_id: str = ""
     platform_upi_name: str = "Ankit Roy Print Hub"
+    database_url: str = ""
+    cors_origins: tuple[str, ...] = ()
 
 
 def load_settings() -> ServerSettings:
     """Load runtime server settings from environment variables."""
+    if not os.environ.get("PYTEST_CURRENT_TEST"):
+        load_dotenv(override=False)
+
     app_env = os.environ.get("APP_ENV", "development").strip().lower()
     secret_key = os.environ.get("SECRET_KEY", "dev-only-insecure-secret-change-me-32bytes")
     if app_env == "production" and (
@@ -43,7 +68,11 @@ def load_settings() -> ServerSettings:
     ):
         raise RuntimeError("SECRET_KEY must be a strong 32+ char secret in production")
 
-    base_url = os.environ.get("BASE_URL", "http://127.0.0.1:8000").strip().rstrip("/")
+    raw_base_url = (
+        os.environ.get("BASE_URL", "").strip()
+        or os.environ.get("RENDER_EXTERNAL_URL", "").strip()
+    )
+    base_url = (raw_base_url or "http://127.0.0.1:8000").rstrip("/")
     if app_env == "production":
         origin = urlsplit(base_url)
         if (origin.scheme != "https" or not origin.hostname or origin.username or origin.password
@@ -65,12 +94,22 @@ def load_settings() -> ServerSettings:
         ):
             raise RuntimeError("Production Razorpay requires a complete live key and webhook set")
 
+    default_upload_dir = "/tmp/print_uploads" if app_env == "production" else "./server_data/uploads"
+    upload_dir_raw = os.environ.get("UPLOAD_DIR", "").strip() or default_upload_dir
+    raw_database_url = os.environ.get("DATABASE_URL", "").strip()
+    database_url = normalize_database_url(raw_database_url) if raw_database_url else ""
+    cors_origins = tuple(
+        item.strip().rstrip("/")
+        for item in os.environ.get("CORS_ORIGINS", "").split(",")
+        if item.strip()
+    )
+
     return ServerSettings(
         app_name=os.environ.get("APP_NAME", "Ankit Roy Print Hub"),
         app_env=app_env,
         base_url=base_url,
         database_path=Path(os.environ.get("DATABASE_PATH", "./server_data/ankit_roy_print.db")),
-        upload_dir=Path(os.environ.get("UPLOAD_DIR", "./server_data/uploads")),
+        upload_dir=Path(upload_dir_raw),
         secret_key=secret_key,
         admin_mobile=os.environ.get("ADMIN_MOBILE", "9999999999").strip(),
         admin_password=os.environ.get("ADMIN_PASSWORD", "ChangeMeAdmin!123"),
@@ -86,4 +125,6 @@ def load_settings() -> ServerSettings:
         agent_update_signature=os.environ.get("AGENT_UPDATE_SIGNATURE", "").strip(),
         platform_upi_id=os.environ.get("PLATFORM_UPI_ID", "").strip(),
         platform_upi_name=os.environ.get("PLATFORM_UPI_NAME", "Ankit Roy Print Hub").strip() or "Ankit Roy Print Hub",
+        database_url=database_url,
+        cors_origins=cors_origins,
     )

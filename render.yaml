@@ -2,32 +2,50 @@ services:
   - type: web
     name: ankit-roy-print
     runtime: python
-    plan: starter
-    buildCommand: pip install -r requirements-server.txt && cd web && npm ci && npm run build
-    startCommand: uvicorn server.app:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /healthz
+    plan: free
+    buildCommand: pip install -r requirements-server.txt && ([ -f web/out/index.html ] || (cd web && npm ci && npm run build))
+    startCommand: uvicorn server.app:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /health
     envVars:
-      - key: BASE_URL
-        sync: false
+      - key: APP_NAME
+        value: Ankit Roy Print Hub
       - key: APP_ENV
         value: production
+      - key: DATABASE_URL
+        sync: false
       - key: SECRET_KEY
         generateValue: true
-      - key: DATABASE_PATH
-        value: /var/data/ankit_roy_print.db
+      - key: BASE_URL
+        sync: false
       - key: UPLOAD_DIR
-        value: /var/data/uploads
+        value: /tmp/print_uploads
+      - key: FILE_TTL_MINUTES
+        value: "30"
       - key: ADMIN_MOBILE
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      - key: ADMIN_NAME
+        value: Ankit Roy
+      - key: AGENT_DOWNLOAD_URL
+        value: https://github.com/J0rd0n9386/ankit-roy-print-hub/releases/download/v2.0.0/Ankit_Roy_Print_Agent.zip
+      - key: AGENT_RELEASE_VERSION
+        value: 2.0.0
+      - key: AGENT_SHA256
+        value: 40ddd238aaa6d9e16a1d945beb68e878c1ea5a769c687171dcf79eb32167ac01
+      - key: AGENT_UPDATE_SIGNATURE
+        sync: false
+      - key: PLATFORM_UPI_ID
+        sync: false
+      - key: PLATFORM_UPI_NAME
+        value: Ankit Roy Print Hub
       - key: RAZORPAY_KEY_ID
         sync: false
       - key: RAZORPAY_KEY_SECRET
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
-    disk:
-      name: ankit-roy-print-data
-      mountPath: /var/data
-      sizeGB: 5
+      - key: NOTIFICATION_WEBHOOK_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

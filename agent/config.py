@@ -87,6 +87,9 @@ class ConfigStore:
                                 merged["AGENT_TOKEN_ENC"] = protect_secret(str(legacy_plain_token).strip())
                 except Exception:
                     pass
+            env_server_url = os.environ.get("ARP_SERVER_URL", "").strip()
+            if env_server_url:
+                merged["SERVER_URL"] = env_server_url.rstrip("/")
             self._data = merged
             if needs_resave:
                 self._save_locked()

@@ -197,7 +197,12 @@ class AgentSyncWorker:
                 self._wake_event.wait(timeout=5.0)
                 continue
 
-            ws_url = server_url.replace("https://", "wss://", 1).replace("http://", "ws://", 1)
+            if server_url.lower().startswith("https://"):
+                ws_url = "wss://" + server_url[8:]
+            elif server_url.lower().startswith("http://"):
+                ws_url = "ws://" + server_url[7:]
+            else:
+                ws_url = server_url
             ws_endpoint = f"{ws_url}/ws/agent?shopId={quote(shop_id)}"
             try:
                 with ws_sync.connect(

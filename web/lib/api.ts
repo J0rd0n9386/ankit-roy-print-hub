@@ -252,12 +252,24 @@ export interface ReportSummary {
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE ??
-  (typeof window !== "undefined" && window.location.port === "3000"
+  (typeof window !== "undefined" &&
+  window.location.port === "3000" &&
+  (window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1")
     ? "http://127.0.0.1:8000"
     : "");
 
 export function apiUrl(path: string): string {
   return `${API_BASE}${path}`;
+}
+
+export function wsUrl(path: string): string {
+  if (typeof window === "undefined") return path;
+  if (API_BASE.startsWith("https://") || API_BASE.startsWith("http://")) {
+    return `${API_BASE.replace(/^https:/i, "wss:").replace(/^http:/i, "ws:")}${path}`;
+  }
+  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+  return `${proto}//${window.location.host}${path}`;
 }
 
 const AUTH_EVENT = "arp-auth-change";

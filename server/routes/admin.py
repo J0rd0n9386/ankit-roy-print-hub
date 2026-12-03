@@ -426,10 +426,11 @@ def approve_membership_payment(
 ) -> dict[str, object]:
     now_dt = datetime.now(UTC)
     now = now_dt.isoformat(timespec="seconds")
+    lock = " FOR UPDATE" if db.is_postgres else ""
     with db.connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         pay_row = conn.execute(
-            "SELECT * FROM subscription_payments WHERE id = ?",
+            f"SELECT * FROM subscription_payments WHERE id = ?{lock}",
             (payment_id,),
         ).fetchone()
         if not pay_row:

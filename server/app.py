@@ -6,9 +6,9 @@ import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from server.config import ServerSettings, load_settings
@@ -24,12 +24,23 @@ def ws_hub_ref() -> AgentWebSocketHub | None:
     return _ACTIVE_WS_HUB
 
 
+def _find_local_agent_zip(repo_root: Path) -> Path | None:
+    for candidate in (
+        repo_root / "web" / "out" / "downloads" / "Ankit_Roy_Print_Agent.zip",
+        repo_root / "web" / "public" / "downloads" / "Ankit_Roy_Print_Agent.zip",
+        repo_root / "dist" / "Ankit_Roy_Print_Agent.zip",
+    ):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def create_app(settings: ServerSettings | None = None) -> FastAPI:
     """Create and configure the Ankit Roy Print FastAPI server."""
     global _ACTIVE_WS_HUB
     cfg = settings or load_settings()
     cfg.upload_dir.mkdir(parents=True, exist_ok=True)
-    db = ServerDatabase(cfg.database_path)
+    db = ServerDatabase(cfg.database_path, database_url=cfg.database_url)
     db.seed_defaults(
         admin_mobile=cfg.admin_mobile,
         admin_password=cfg.admin_password,
@@ -45,7 +56,7 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
         async def ttl_reaper() -> None:
             while not stop_event.is_set():
                 try:
-                    purge_expired_files(db, cfg.upload_dir)
+                    purge_expired_files(db, cfg.upload_dir, ttl_minutes=cfg.file_ttl_minutes)
                 except Exception:
                     pass
                 try:
@@ -59,11 +70,21 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
         finally:
             stop_event.set()
             task.cancel()
+            db.close()
 
     app = FastAPI(title=cfg.app_name, version="2.0.0", lifespan=lifespan)
+    allowed_origins = (
+        list(dict.fromkeys([cfg.base_url, *cfg.cors_origins]))
+        if cfg.app_env == "production"
+        else list(
+            dict.fromkeys(
+                ["http://127.0.0.1:3000", "http://localhost:3000", cfg.base_url, *cfg.cors_origins]
+            )
+        )
+    )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[cfg.base_url] if cfg.app_env == "production" else ["http://127.0.0.1:3000", "http://localhost:3000"],
+        allow_origins=allowed_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -79,17 +100,43 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
     app.include_router(agent.router)
     app.include_router(public.router)
 
-    @app.get("/healthz")
+    @app.api_route("/health", methods=["GET", "HEAD"])
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.api_route("/healthz", methods=["GET", "HEAD"])
     def healthz() -> dict[str, str]:
         return {"status": "ok", "service": "Ankit Roy Print"}
 
-    @app.get("/readyz")
+    @app.api_route("/readyz", methods=["GET", "HEAD"])
     def readyz() -> dict[str, str]:
         with db.connect() as conn:
             conn.execute("SELECT 1").fetchone()
         return {"status": "ready"}
 
-    next_out_dir = Path(__file__).resolve().parent.parent / "web" / "out"
+    repo_root = Path(__file__).resolve().parent.parent
+
+    @app.api_route("/downloads/Ankit_Roy_Print_Agent.zip", methods=["GET", "HEAD"], include_in_schema=False)
+    def download_agent_archive():
+        if cfg.agent_download_url:
+            return RedirectResponse(
+                url=cfg.agent_download_url,
+                status_code=302,
+                headers={"Cache-Control": "no-store"},
+            )
+        local_zip = _find_local_agent_zip(repo_root)
+        if local_zip is not None:
+            return FileResponse(
+                local_zip,
+                media_type="application/zip",
+                filename="Ankit_Roy_Print_Agent.zip",
+            )
+        raise HTTPException(
+            status_code=404,
+            detail="Agent download archive not found. Configure AGENT_DOWNLOAD_URL.",
+        )
+
+    next_out_dir = repo_root / "web" / "out"
     legacy_web_dir = Path(__file__).resolve().parent / "web"
     use_next = (next_out_dir / "index.html").is_file()
     static_root = next_out_dir if use_next else legacy_web_dir
